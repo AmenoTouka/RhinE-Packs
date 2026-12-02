@@ -1,0 +1,146 @@
+{
+  "package": "ANGELINA for RhinE",
+  "version": "2026-12-02",
+  "theme": "RhinE (Audio Archive)",
+  "themeVersion": "2.4.2",
+  "profile": {
+    "installer": "%APPDATA%\\foobar2000-v2",
+    "portable": "<foobar2000>\\profile",
+    "portableMarker": "<foobar2000>\\portable_mode_enabled"
+  },
+  "backup": [
+    {
+      "target": "themes/audio-archive/js/lib/ring.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/fx.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/manager.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/archive.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/lib/emblem.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/lib/bus.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/signal.js",
+      "suffix": ".bak-angelina"
+    }
+  ],
+  "copies": [
+    {
+      "from": "angelina",
+      "to": "audio-archive-packs/angelina",
+      "type": "directory"
+    },
+    {
+      "from": "patches/ring.js",
+      "to": "themes/audio-archive/js/lib/ring.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/fx.js",
+      "to": "themes/audio-archive/js/fx.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/manager.js",
+      "to": "themes/audio-archive/js/manager.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/archive.js",
+      "to": "themes/audio-archive/js/archive.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/emblem.js",
+      "to": "themes/audio-archive/js/lib/emblem.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/bus.js",
+      "to": "themes/audio-archive/js/lib/bus.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/signal.js",
+      "to": "themes/audio-archive/js/signal.js",
+      "type": "file"
+    }
+  ],
+  "verify": [
+    {
+      "file": "audio-archive-packs/angelina/pack.json",
+      "contains": "\"mode\": \"light\""
+    },
+    {
+      "file": "audio-archive-packs/angelina/pack.json",
+      "contains": "\"dir\": \"ring\""
+    },
+    {
+      "file": "audio-archive-packs/angelina/ring/ring.json",
+      "contains": "\"frames\":96"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/ring.js",
+      "contains": "function angelina2D"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/ring.js",
+      "contains": "scale: M.scale || 1"
+    },
+    {
+      "file": "themes/audio-archive/js/signal.js",
+      "contains": "dp(560) * clamp(sh.scale || 1"
+    },
+    {
+      "file": "themes/audio-archive/js/manager.js",
+      "contains": "function drawDeco"
+    },
+    {
+      "file": "themes/audio-archive/js/fx.js",
+      "contains": "FILM_ACCENT && g >= 122"
+    },
+    {
+      "file": "themes/audio-archive/js/archive.js",
+      "contains": "no edge marker"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/emblem.js",
+      "contains": "SKYWALKER"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/bus.js",
+      "contains": "[\"skywalker\", \"SKYWALKER\"]"
+    },
+    {
+      "file": "audio-archive-packs/angelina/pack.json",
+      "contains": "\"skin\": \"frost\""
+    },
+    {
+      "file": "audio-archive-packs/angelina/pack.json",
+      "contains": "\"roomMat\": \"cream\""
+    }
+  ],
+  "apply": "06 外观 > 06 预设 > 角色包 > ANGELINA；3D 环在 04 可视化 页面按 R 切换",
+  "restart": "close foobar2000 gracefully, then start it again",
+  "rollback": "restore each .bak-angelina over its target",
+  "notes": [
+    "patches are written for RhinE 2.4.2; do not mix with the 2.4.1 patches",
+    "theme updates overwrite the seven patched files; reapply patches after updating",
+    "the 3D ring needs ring.json scale plus the two scale-aware patches (ring.js, signal.js)",
+    "default preset mode is light"
+  ]
+}

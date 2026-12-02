@@ -1,0 +1,158 @@
+# RhinE 角色包（非官方）
+
+给 [RhinE（Audio Archive）](https://github.com/ericzhang12111-cell/RhinE) 用的**角色外观包**集合，附带一个 Windows 图形安装器。
+
+本仓库**只放代码**（主题补丁 + 安装器源码 + 清单）。角色素材体积大，放在 [Releases](../../releases) 里按角色分别下载。
+
+![ANGELINA 预览](docs/preview.jpg)
+
+> **非官方项目**：RhinE 主题由 [ericzhang12111-cell](https://github.com/ericzhang12111-cell) 开发，本仓库只提供适配层，与原作者无隶属关系。
+
+---
+
+## 现在有的角色
+
+| 角色 | 版本 | 需要的主题 | 下载 |
+|---|---|---|---|
+| **ANGELINA**（《明日方舟》安洁莉娜） | 0.1.3 | RhinE 2.4.2 | Release 附件 `ANGELINA-RhinE-2.4.2-*.zip` |
+
+后续还会加其它角色；每个角色一个 Release 附件，安装器和补丁共用。
+
+---
+
+## 前置条件
+
+| 项 | 要求 |
+|---|---|
+| foobar2000 | **v2 x64** |
+| 主题 | **RhinE（Audio Archive）2.4.2** — [下载](https://github.com/ericzhang12111-cell/RhinE/releases) |
+| 系统 | Windows 10 / 11（安装器用系统自带的 .NET Framework 4.x，无需另装） |
+
+校验主题版本：
+
+```text
+<profile>\themes\audio-archive\VERSION   内容应为 2.4.2
+```
+
+`<profile>` 的位置：
+
+- 安装版：`%APPDATA%\foobar2000-v2`
+- 便携版：`<foobar2000 安装目录>\profile`（旁边有 `portable_mode_enabled` 文件）
+
+> ⚠️ 补丁按 2.4.2 编写。主题版本不同时安装器会警告但允许继续——界面异常请用「还原最近备份」。
+
+---
+
+## 安装（推荐：安装器）
+
+1. 到 [Releases](../../releases) 下载**两个**附件：
+   - `RhinE-Pack-Installer-*.zip`（安装器）
+   - `<角色>-RhinE-*.zip`（角色包，**不要解压**）
+2. 解压安装器 zip 到任意位置。
+3. 把角色包 zip **原样**拖进 `packs\` 文件夹（或用安装器里的「打开角色目录」）。
+4. 双击 `RhinE-Pack-Installer.exe`。它会：
+   - 自动定位配置目录（找不到时点「浏览…」选包含 `themes\audio-archive` 的目录）
+   - 列出识别到的角色包（名称 / 版本 / 大小 / 3D 环帧数）
+5. 勾选要装的角色包 → **安装所选**。
+   - foobar2000 在运行时会先询问并关闭
+   - 7 个主题脚本会备份到 `<配置目录>\audio-archive-installer-backup\<时间戳>\`
+6. 打开 foobar2000：
+   - **06 外观 → 06 预设 → 角色包** → 选角色
+   - 页头徽标：**06 外观 → EMBLEM → SKYWALKER**
+   - 3D 环：**04 可视化**页面，按 `R` 或 **06 外观 → 可视化环** 切到 **3D**
+
+### 命令行（可选）
+
+```text
+RhinE-Pack-Installer.exe --selftest  <profile> <out.txt>
+RhinE-Pack-Installer.exe --install   <profile> <id1,id2> <out.txt>
+RhinE-Pack-Installer.exe --restore   <profile> <out.txt>
+RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
+```
+
+`--install` 直接安装、不弹窗；执行前请自行关闭 foobar2000。
+
+---
+
+## 手动安装
+
+不使用安装器时，按 `manifests/<角色>/install.json` 里的清单操作：
+
+1. **备份** 7 个目标文件（清单里 `backup` 段列出了路径与备份后缀）。
+2. 把角色包解压出来的 `<角色>/` 整个目录复制到 `<配置目录>\audio-archive-packs\<角色>\`，
+   确认其中有 `pack.json`。
+3. 用 `patches/` 里的 7 个文件覆盖清单 `patches` 段列出的路径。
+4. 重启 foobar2000，然后按上面的「06 外观 → 06 预设 → 角色包」套用。
+
+手动安装最容易漏第 3 步——漏了会出现 2D 环变旧样式、3D 环很小、页头没有徽标等半失效状态。
+
+---
+
+## 主题补丁做了什么
+
+7 个文件覆盖 RhinE 主题的同名脚本（基于 2.4.2）。所有角色共用这一套。
+
+| 文件 | 目标 | 作用 |
+|---|---|---|
+| `patches/ring.js` | `themes/audio-archive/js/lib/ring.js` | 2D 环主题化（角色专属信封印章 + 月桂），3D 环读取 `scale`，去掉原版交叉处白带 |
+| `patches/signal.js` | `themes/audio-archive/js/signal.js` | 角色包 3D 环尺寸上限乘以 `ring.json` 的 `scale`（默认 560 dp） |
+| `patches/fx.js` | `themes/audio-archive/js/fx.js` | 关闭开场橙色覆盖滤镜（`FILM_ACCENT` 门控） |
+| `patches/manager.js` | `themes/audio-archive/js/manager.js` | 播放列表左下角装饰（`deco`） |
+| `patches/archive.js` | `themes/audio-archive/js/archive.js` | 去掉曲库面板图片左缘的标记竖线 |
+| `patches/lib/emblem.js` | `themes/audio-archive/js/lib/emblem.js` | 新增 `SKYWALKER` 矢量页头徽标 |
+| `patches/lib/bus.js` | `themes/audio-archive/js/lib/bus.js` | 把 `SKYWALKER` 注册进 EMBLEM 选项 |
+
+> `ring.js` 与 `signal.js` 必须**成对**安装：缺 `signal.js` 时角色包的 3D 环会明显偏小。
+
+---
+
+## 更新与回滚
+
+| 场景 | 做法 |
+|---|---|
+| 更新主题 | 主题升级会覆盖这 7 个脚本 → **重新运行安装器**即可（角色包和 3D 环帧不受影响） |
+| 回滚补丁 | 安装器里点「**还原最近备份**」，恢复最近一次的 7 个脚本与设置 |
+| 删除角色包 | 安装器下半部分勾选 →「删除所选」（移到备份目录，不是永久删除） |
+| 补丁改坏了 | 备份目录：`<配置目录>\audio-archive-installer-backup\<时间戳>\` |
+
+---
+
+## 仓库结构
+
+```text
+README.md                     本文件
+LICENSE                       代码部分（MIT）
+NOTICE.md                     上游版权 + 素材使用条款
+patches/                      7 个主题补丁（所有角色共用）
+manifests/<角色>/              install.json（安装清单）+ pack.json（角色包元数据）
+installer/src/Installer.cs    安装器源码（C# WinForms，单文件）
+installer/build.ps1           编译脚本
+installer/README.md           编译说明
+docs/preview.jpg              预览图
+```
+
+角色素材（壁纸、开场动画帧、3D 环帧）不进仓库，只在 Release 附件里分发。
+
+---
+
+## 自己编译安装器
+
+```powershell
+cd installer
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+需要 .NET Framework 4.x 的 `csc.exe`（Windows 自带）。详见 [installer/README.md](installer/README.md)。
+
+---
+
+## 版权
+
+| 部分 | 授权 |
+|---|---|
+| `patches/`、`installer/`（代码） | **MIT**，见 [LICENSE](LICENSE)。基于 RhinE 主题（MIT，版权归 Audio Archive Authors） |
+| 角色素材（Release 里的图片/帧） | **仅限非商业同人使用**，版权归原画师与鹰角网络所有，见 [NOTICE.md](NOTICE.md) |
+
+**禁止任何形式的售卖或商业分发。**
+
+如果权利人对此处分发有异议，请开 Issue 说明，我们会立即移除相关内容。

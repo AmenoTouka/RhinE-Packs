@@ -1,0 +1,19 @@
+# 构建产物
+installer/dist/
+*.exe
+*.pdb
+
+# 角色包体积大，走 Release 附件，不进仓库
+packs/*.zip
+packs/*/
+!packs/把角色包压缩包放这里.txt
+
+# 安装器/备份临时产物
+audio-archive-installer-backup/
+*.bak-*
+*.log
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store
