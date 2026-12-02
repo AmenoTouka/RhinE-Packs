@@ -20,6 +20,19 @@
 
 ---
 
+## 演示
+
+| 04 可视化 · 3D 武器环 | 01 曲库 · FROST 展室唱片盒 |
+|---|---|
+| ![](docs/shots/01-visualizer.jpg) | ![](docs/shots/02-archive.jpg) |
+
+**06 外观 → 06 预设**：装上角色包后，预设列表里会多出对应角色卡片，点一下就能套用整套
+外壳 / 唱片盒 / 配色 / 壁纸 / 3D 环。
+
+![](docs/shots/03-presets.jpg)
+
+---
+
 ## 前置条件
 
 | 项 | 要求 |
@@ -132,6 +145,7 @@ installer/src/Installer.cs    安装器源码（C# WinForms，单文件）
 installer/build.ps1           编译脚本
 installer/README.md           编译说明
 docs/preview.jpg              预览图
+docs/shots/                  演示截图（04 可视化 / 01 曲库 / 06 预设）
 ```
 
 角色素材（壁纸、开场动画帧、3D 环帧）不进仓库，只在 Release 附件里分发。
