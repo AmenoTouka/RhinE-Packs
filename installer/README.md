@@ -48,7 +48,11 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 RhinE-Pack-Installer.exe --selftest <profile> out.txt
 ```
 
-或直接运行 `installer/build.ps1 -Verify`（若存在），它会跑一次 `--selftest` 并打印结果。
+或带参数跑一次自检（需要 1 个参数 = foobar2000 配置目录）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1 -Verify "$env:APPDATA\foobar2000-v2"
+```
 
 ## 注意
 
