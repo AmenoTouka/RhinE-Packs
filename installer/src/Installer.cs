@@ -88,12 +88,14 @@ static class Core
             return "missing";
         }
         var ver = ThemeVersion(profile);
-        if (ver != "2.4.2")
+        // 2.4.2 与 2.4.3 之间，本安装器覆盖的 7 个脚本没有任何改动（已逐文件比对），
+        // 所以两个版本都可以直接装，不必弹警告。
+        if (ver != "2.4.2" && ver != "2.4.3")
         {
-            message = "主题版本是 " + (string.IsNullOrEmpty(ver) ? "未知" : ver) + "，本安装器的补丁按 2.4.2 编写。仍可继续，但界面异常时请还原备份。";
+            message = "主题版本是 " + (string.IsNullOrEmpty(ver) ? "未知" : ver) + "，本安装器的补丁按 2.4.2 / 2.4.3 编写。仍可继续，但界面异常时请还原备份。";
             return "warn";
         }
-        message = "RhinE 2.4.2 已就绪。";
+        message = "RhinE " + ver + " 已就绪。";
         return "ok";
     }
 

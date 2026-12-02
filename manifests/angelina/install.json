@@ -3,6 +3,7 @@
   "version": "2026-12-02",
   "theme": "RhinE (Audio Archive)",
   "themeVersion": "2.4.2",
+  "themeVersionNote": "2.4.2 / 2.4.3 均可；两版中本包覆盖的 7 个脚本相同",
   "profile": {
     "installer": "%APPDATA%\\foobar2000-v2",
     "portable": "<foobar2000>\\profile",
@@ -138,7 +139,7 @@
   "restart": "close foobar2000 gracefully, then start it again",
   "rollback": "restore each .bak-angelina over its target",
   "notes": [
-    "patches are written for RhinE 2.4.2; do not mix with the 2.4.1 patches",
+    "patches are written for RhinE 2.4.2 and verified on 2.4.3; do not mix with the 2.4.1 patches",
     "theme updates overwrite the seven patched files; reapply patches after updating",
     "the 3D ring needs ring.json scale plus the two scale-aware patches (ring.js, signal.js)",
     "default preset mode is light"

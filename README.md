@@ -14,7 +14,7 @@
 
 | 角色 | 版本 | 需要的主题 | 下载 |
 |---|---|---|---|
-| **ANGELINA**（《明日方舟》安洁莉娜） | 0.1.3 | RhinE 2.4.2 | Release 附件 `ANGELINA-RhinE-2.4.2-*.zip` |
+| **ANGELINA**（《明日方舟》安洁莉娜） | 0.1.3 | RhinE 2.4.2 / 2.4.3 | Release 附件 `ANGELINA-RhinE-2.4.2-*.zip` |
 
 后续还会加其它角色；每个角色一个 Release 附件，安装器和补丁共用。
 
@@ -25,13 +25,13 @@
 | 项 | 要求 |
 |---|---|
 | foobar2000 | **v2 x64** |
-| 主题 | **RhinE（Audio Archive）2.4.2** — [下载](https://github.com/ericzhang12111-cell/RhinE/releases) |
+| 主题 | **RhinE（Audio Archive）2.4.2 或 2.4.3** — [下载](https://github.com/ericzhang12111-cell/RhinE/releases) |
 | 系统 | Windows 10 / 11（安装器用系统自带的 .NET Framework 4.x，无需另装） |
 
 校验主题版本：
 
 ```text
-<profile>\themes\audio-archive\VERSION   内容应为 2.4.2
+<profile>\themes\audio-archive\VERSION   内容应为 2.4.2 或 2.4.3
 ```
 
 `<profile>` 的位置：
@@ -39,7 +39,10 @@
 - 安装版：`%APPDATA%\foobar2000-v2`
 - 便携版：`<foobar2000 安装目录>\profile`（旁边有 `portable_mode_enabled` 文件）
 
-> ⚠️ 补丁按 2.4.2 编写。主题版本不同时安装器会警告但允许继续——界面异常请用「还原最近备份」。
+> ℹ️ 补丁基于 **2.4.2**，并已在 **2.4.3** 上验证通过。
+> 2.4.2 与 2.4.3 之间，本安装器覆盖的那 7 个脚本**一个字节都没有变**（逐文件比对过），
+> 所以两个版本都可以直接装，重装也不会把 2.4.3 的任何上游修复覆盖掉。
+> 其它版本会弹警告但允许继续——界面异常请用「还原最近备份」。
 
 ---
 
@@ -90,7 +93,7 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 
 ## 主题补丁做了什么
 
-7 个文件覆盖 RhinE 主题的同名脚本（基于 2.4.2）。所有角色共用这一套。
+7 个文件覆盖 RhinE 主题的同名脚本（基于 2.4.2，2.4.3 同样适用）。所有角色共用这一套。
 
 | 文件 | 目标 | 作用 |
 |---|---|---|
