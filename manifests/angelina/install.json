@@ -2,8 +2,7 @@
   "package": "ANGELINA for RhinE",
   "version": "2026-12-02",
   "theme": "RhinE (Audio Archive)",
-  "themeVersion": "2.4.2",
-  "themeVersionNote": "2.4.2 / 2.4.3 均可；两版中本包覆盖的 7 个脚本相同",
+  "themeVersion": "2.4.2 及以上",
   "profile": {
     "installer": "%APPDATA%\\foobar2000-v2",
     "portable": "<foobar2000>\\profile",
