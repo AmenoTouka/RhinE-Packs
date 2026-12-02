@@ -80,6 +80,25 @@ static class Core
         catch { return ""; }
     }
 
+    /// <summary>
+    /// 判断主题版本是否属于指定的大版本.小版本系列，**只看前两位数字**。
+    /// 例如 major=2, minor=4 时，2.4.0 / 2.4.2 / 2.4.3 / 2.4.17 都算通过；
+    /// 2.5.x、3.x、2.3.x 不算。
+    ///
+    /// 为什么按「系列」而不是具体版本号：上游后续以小补丁和角色包为主，
+    /// 很少改动本安装器覆盖的 7 个脚本，逐个版本号硬编码只会制造无意义的警告。
+    /// </summary>
+    public static bool InVersionSeries(string version, int major, int minor)
+    {
+        if (string.IsNullOrWhiteSpace(version)) return false;
+        var s = version.Trim().TrimStart('v', 'V');
+        var parts = s.Split(new[] { '.', '-', '_', ' ', '+' }, StringSplitOptions.RemoveEmptyEntries);
+        int a, b;
+        if (parts.Length < 2) return false;
+        if (!int.TryParse(parts[0], out a) || !int.TryParse(parts[1], out b)) return false;
+        return a == major && b == minor;
+    }
+
     public static string ValidateTheme(string profile, out string message)
     {
         if (!IsThemeDir(profile))
@@ -88,11 +107,11 @@ static class Core
             return "missing";
         }
         var ver = ThemeVersion(profile);
-        // 2.4.2 与 2.4.3 之间，本安装器覆盖的 7 个脚本没有任何改动（已逐文件比对），
-        // 所以两个版本都可以直接装，不必弹警告。
-        if (ver != "2.4.2" && ver != "2.4.3")
+        // 只看前两位：2.4.x 系列一律放行（2.4.2 / 2.4.3 已逐文件比对验证，
+        // 两者覆盖的 7 个脚本完全相同）。
+        if (!InVersionSeries(ver, 2, 4))
         {
-            message = "主题版本是 " + (string.IsNullOrEmpty(ver) ? "未知" : ver) + "，本安装器的补丁按 2.4.2 / 2.4.3 编写。仍可继续，但界面异常时请还原备份。";
+            message = "主题版本是 " + (string.IsNullOrEmpty(ver) ? "未知" : ver) + "，本安装器的补丁按 RhinE 2.4 系列编写。仍可继续，但界面异常时请还原备份。";
             return "warn";
         }
         message = "RhinE " + ver + " 已就绪。";
