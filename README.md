@@ -14,7 +14,7 @@
 
 | 角色 | 版本 | 需要的主题 | 下载 |
 |---|---|---|---|
-| **ANGELINA**（《明日方舟》安洁莉娜） | 0.1.3 | RhinE 2.4.2 / 2.4.3 | Release 附件 `ANGELINA-RhinE-2.4.2-*.zip` |
+| **ANGELINA**（《明日方舟》安洁莉娜） | 0.1.3 | RhinE（Audio Archive） | Release 附件 `ANGELINA-RhinE-*.zip` |
 
 后续还会加其它角色；每个角色一个 Release 附件，安装器和补丁共用。
 
@@ -22,14 +22,20 @@
 
 ## 演示
 
-| 04 可视化 · 3D 武器环 | 01 曲库 · FROST 展室唱片盒 |
+| 01 曲库 · 展室唱片盒 | 02 播放列表 |
 |---|---|
-| ![](docs/shots/01-visualizer.jpg) | ![](docs/shots/02-archive.jpg) |
+| ![](docs/shots/01-library.jpg) | ![](docs/shots/02-playlists.jpg) |
 
-**06 外观 → 06 预设**：装上角色包后，预设列表里会多出对应角色卡片，点一下就能套用整套
-外壳 / 唱片盒 / 配色 / 壁纸 / 3D 环。
+| 03 歌词 · 逐行高亮 | 04 可视化 · 3D 武器环 |
+|---|---|
+| ![](docs/shots/03-lyrics.jpg) | ![](docs/shots/04-visualizer-3d.jpg) |
 
-![](docs/shots/03-presets.jpg)
+| 04 可视化 · 2D 信封环 | 06 外观 → 预设 · 角色包 |
+|---|---|
+| ![](docs/shots/05-visualizer-2d.jpg) | ![](docs/shots/06-presets.jpg) |
+
+装上角色包后，**06 外观 → 06 预设** 里会多出角色卡片，点一下就能套用整套外壳 / 唱片盒 /
+配色 / 壁纸 / 开场动画 / 3D 环。
 
 ---
 
@@ -38,13 +44,13 @@
 | 项 | 要求 |
 |---|---|
 | foobar2000 | **v2 x64** |
-| 主题 | **RhinE（Audio Archive）2.4.2 或 2.4.3** — [下载](https://github.com/ericzhang12111-cell/RhinE/releases) |
+| 主题 | **RhinE（Audio Archive）** — [下载最新版](https://github.com/ericzhang12111-cell/RhinE/releases) |
 | 系统 | Windows 10 / 11（安装器用系统自带的 .NET Framework 4.x，无需另装） |
 
 校验主题版本：
 
 ```text
-<profile>\themes\audio-archive\VERSION   内容应为 2.4.2 或 2.4.3
+<profile>\themes\audio-archive\VERSION   能看到版本号即可（2.4.2 及以上）
 ```
 
 `<profile>` 的位置：
@@ -52,10 +58,9 @@
 - 安装版：`%APPDATA%\foobar2000-v2`
 - 便携版：`<foobar2000 安装目录>\profile`（旁边有 `portable_mode_enabled` 文件）
 
-> ℹ️ 补丁基于 **2.4.2**，并已在 **2.4.3** 上验证通过。
-> 2.4.2 与 2.4.3 之间，本安装器覆盖的那 7 个脚本**一个字节都没有变**（逐文件比对过），
-> 所以两个版本都可以直接装，重装也不会把 2.4.3 的任何上游修复覆盖掉。
-> 其它版本会弹警告但允许继续——界面异常请用「还原最近备份」。
+> ℹ️ 补丁基于 RhinE 2.4.x 编写（2.4.2 / 2.4.3 均已实测）。
+> 上游后续以**小补丁和角色包**为主，很少改动本安装器覆盖的那 7 个脚本，所以一般不需要特意挑版本。
+> 如果某次主题更新后界面异常：点「**还原最近备份**」恢复，再来仓库看有没有对应补丁更新即可。
 
 ---
 
@@ -106,7 +111,7 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 
 ## 主题补丁做了什么
 
-7 个文件覆盖 RhinE 主题的同名脚本（基于 2.4.2，2.4.3 同样适用）。所有角色共用这一套。
+7 个文件覆盖 RhinE 主题的同名脚本（基于 2.4.x）。所有角色共用这一套。
 
 | 文件 | 目标 | 作用 |
 |---|---|---|
@@ -145,7 +150,7 @@ installer/src/Installer.cs    安装器源码（C# WinForms，单文件）
 installer/build.ps1           编译脚本
 installer/README.md           编译说明
 docs/preview.jpg              预览图
-docs/shots/                  演示截图（04 可视化 / 01 曲库 / 06 预设）
+docs/shots/                  演示截图（曲库 / 播放列表 / 歌词 / 可视化 / 预设）
 ```
 
 角色素材（壁纸、开场动画帧、3D 环帧）不进仓库，只在 Release 附件里分发。
