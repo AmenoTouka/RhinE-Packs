@@ -2,7 +2,7 @@
 
 给 [RhinE（Audio Archive）](https://github.com/ericzhang12111-cell/RhinE) 用的**角色外观包**集合，附带一个 Windows 图形安装器。
 
-本仓库**只放代码**（主题补丁 + 安装器源码 + 清单）。角色素材体积大，放在 [Releases](../../releases) 里按角色分别下载。
+本仓库**只放代码**（主题补丁 + 安装器源码 + 清单）。角色素材体积大，放在 [Releases](https://github.com/AmenoTouka/RhinE-Packs/releases) 里按角色分别下载。
 
 ![ANGELINA 预览](docs/preview.jpg)
 
@@ -45,7 +45,7 @@
 
 ## 安装（推荐：安装器）
 
-1. 到 [Releases](../../releases) 下载**两个**附件：
+1. 到 [Releases](https://github.com/AmenoTouka/RhinE-Packs/releases) 下载**两个**附件：
    - `RhinE-Pack-Installer-*.zip`（安装器）
    - `<角色>-RhinE-*.zip`（角色包，**不要解压**）
 2. 解压安装器 zip 到任意位置。
