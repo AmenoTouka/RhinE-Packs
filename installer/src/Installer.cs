@@ -230,6 +230,36 @@ static class Core
         return list.OrderBy(p => p.Name).ToList();
     }
 
+    public static List<PackInfo> ListInstalled(string profile)
+    {
+        var list = new List<PackInfo>();
+        var root = Path.Combine(profile, "audio-archive-packs");
+        if (!Directory.Exists(root)) return list;
+        foreach (var dir in Directory.GetDirectories(root))
+        {
+            var pj = Path.Combine(dir, "pack.json");
+            if (!File.Exists(pj)) continue;
+            var info = new PackInfo();
+            info.Id = Path.GetFileName(dir);
+            info.Dir = dir;
+            try
+            {
+                ReadMeta(File.ReadAllText(pj), info);
+                var ringDir = Path.Combine(dir, "ring");
+                var ringJson = Path.Combine(ringDir, "ring.json");
+                if (File.Exists(ringJson))
+                {
+                    var m = Regex.Match(File.ReadAllText(ringJson), "\"frames\"\\s*:\\s*(\\d+)");
+                    info.RingFrames = m.Success ? int.Parse(m.Groups[1].Value) : Directory.GetFiles(ringDir, "frame-*.png").Length;
+                }
+                info.SizeBytes = DirSize(dir);
+                list.Add(info);
+            }
+            catch { }
+        }
+        return list.OrderBy(p => p.Name).ToList();
+    }
+
     static string GetStr(Dictionary<string, object> d, string key)
     {
         object v;
@@ -409,6 +439,66 @@ static class Core
         return log.ToString();
     }
 
+    public static string Uninstall(string profile, List<PackInfo> packs, out string restartExe)
+    {
+        restartExe = null;
+        var log = new StringBuilder();
+        log.AppendLine("== 删除已安装角色包 ==");
+        log.AppendLine("配置目录: " + profile);
+        log.AppendLine("时间: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        log.AppendLine();
+        if (!IsThemeDir(profile)) throw new Exception("配置目录里没有 themes\\audio-archive。");
+        if (packs == null || packs.Count == 0) throw new Exception("没有选择要删除的角色包。");
+
+        if (FoobarRunning())
+        {
+            log.AppendLine("关闭 foobar2000 ...");
+            CloseFoobar(out restartExe);
+        }
+
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        var backup = Path.Combine(profile, "audio-archive-installer-backup", stamp + "-uninstall");
+        Directory.CreateDirectory(backup);
+
+        var root = Path.Combine(profile, "audio-archive-packs");
+        var settingsFile = Path.Combine(profile, "audio-archive-settings.json");
+        string active = "";
+        try
+        {
+            if (File.Exists(settingsFile))
+            {
+                var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(settingsFile));
+                active = GetStr(d, "pack");
+                File.Copy(settingsFile, Path.Combine(backup, "audio-archive-settings.json"), true);
+            }
+        }
+        catch { }
+
+        foreach (var pack in packs)
+        {
+            var dir = Path.Combine(root, pack.Id);
+            if (!Directory.Exists(dir)) { log.AppendLine("跳过（不存在）: " + pack.Id); continue; }
+            var dest = Path.Combine(backup, "packs", pack.Id);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+            try { Directory.Move(dir, dest); }
+            catch
+            {
+                if (Directory.Exists(dest)) Directory.Delete(dest, true);
+                CopyDir(dir, dest);
+                Directory.Delete(dir, true);
+            }
+            log.AppendLine("已删除 " + pack.Name + " " + pack.Version + " -> " + dest);
+            if (string.Equals(active, pack.Id, StringComparison.OrdinalIgnoreCase))
+                log.AppendLine("注意：这是当前正在使用的角色包；重启后在 06 外观 → 06 预设 → 角色包 重新选一个。");
+        }
+
+        log.AppendLine();
+        log.AppendLine("备份目录: " + backup);
+        log.AppendLine("需要恢复时，把 backup\\packs\\<包名> 整个目录复制回 audio-archive-packs 即可。");
+        File.WriteAllText(Path.Combine(backup, "uninstall-log.txt"), log.ToString(), new UTF8Encoding(true));
+        return log.ToString();
+    }
+
     public static string LatestBackup(string profile)
     {
         var root = Path.Combine(profile, "audio-archive-installer-backup");
@@ -446,16 +536,17 @@ public class MainForm : Form
     TextBox profileBox;
     Label statusLabel;
     CheckedListBox packList;
+    CheckedListBox installedList;
     TextBox logBox;
     CheckBox restartBox;
-    Button installBtn, restoreBtn, openBtn, exitBtn, detectBtn, browseBtn;
+    Button installBtn, restoreBtn, openBtn, exitBtn, detectBtn, browseBtn, deleteBtn, installedRefreshBtn;
     FileSystemWatcher watcher;
     Timer refreshTimer;
 
     public MainForm()
     {
         Text = "RhinE 角色包安装器";
-        Width = 820; Height = 640;
+        Width = 820; Height = 840;
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Microsoft YaHei UI", 9F);
         BackColor = Color.FromArgb(246, 247, 250);
@@ -503,43 +594,65 @@ public class MainForm : Form
         Controls.Add(packLabel);
 
         packList = new CheckedListBox();
-        packList.Location = new Point(24, 212); packList.Width = 762; packList.Height = 240;
+        packList.Location = new Point(24, 224); packList.Width = 762; packList.Height = 190;
         packList.CheckOnClick = true;
         packList.Font = new Font("Microsoft YaHei UI", 9F);
         packList.IntegralHeight = false;
         Controls.Add(packList);
 
+        var installedLabel = new Label();
+        installedLabel.Text = "已安装角色包（配置目录，删除会先移到备份）";
+        installedLabel.AutoSize = true; installedLabel.Location = new Point(24, 424);
+        Controls.Add(installedLabel);
+
+        installedList = new CheckedListBox();
+        installedList.Location = new Point(24, 448); installedList.Width = 762; installedList.Height = 150;
+        installedList.CheckOnClick = true;
+        installedList.Font = new Font("Microsoft YaHei UI", 9F);
+        installedList.IntegralHeight = false;
+        Controls.Add(installedList);
+
+        deleteBtn = new Button();
+        deleteBtn.Text = "删除所选"; deleteBtn.Location = new Point(24, 606); deleteBtn.Width = 130; deleteBtn.Height = 34;
+        deleteBtn.Click += delegate { DeleteSelected(); };
+        Controls.Add(deleteBtn);
+
+        installedRefreshBtn = new Button();
+        installedRefreshBtn.Text = "刷新已安装"; installedRefreshBtn.Location = new Point(166, 606); installedRefreshBtn.Width = 110; installedRefreshBtn.Height = 34;
+        installedRefreshBtn.Click += delegate { RefreshInstalled(); };
+        Controls.Add(installedRefreshBtn);
+
         restartBox = new CheckBox();
         restartBox.Text = "安装完成后重启 foobar2000";
         restartBox.Checked = true;
         restartBox.AutoSize = true;
-        restartBox.Location = new Point(24, 466);
+        restartBox.Location = new Point(24, 650);
         Controls.Add(restartBox);
 
         installBtn = new Button();
-        installBtn.Text = "安装所选"; installBtn.Location = new Point(24, 496); installBtn.Width = 130; installBtn.Height = 34;
+        installBtn.Text = "安装所选"; installBtn.Location = new Point(24, 680); installBtn.Width = 130; installBtn.Height = 34;
         installBtn.BackColor = Color.FromArgb(45, 48, 58); installBtn.ForeColor = Color.White;
         installBtn.FlatStyle = FlatStyle.Flat; installBtn.FlatAppearance.BorderSize = 0;
         installBtn.Click += delegate { InstallSelected(); };
         Controls.Add(installBtn);
 
         restoreBtn = new Button();
-        restoreBtn.Text = "还原最近备份"; restoreBtn.Location = new Point(166, 496); restoreBtn.Width = 130; restoreBtn.Height = 34;
+        restoreBtn.Text = "还原最近备份"; restoreBtn.Location = new Point(166, 680); restoreBtn.Width = 130; restoreBtn.Height = 34;
         restoreBtn.Click += delegate { Restore(); };
         Controls.Add(restoreBtn);
 
         openBtn = new Button();
-        openBtn.Text = "打开角色目录"; openBtn.Location = new Point(308, 496); openBtn.Width = 140; openBtn.Height = 34;
+        openBtn.Text = "打开角色目录"; openBtn.Location = new Point(308, 680); openBtn.Width = 140; openBtn.Height = 34;
         openBtn.Click += delegate { OpenPacksDir(); };
         Controls.Add(openBtn);
 
         exitBtn = new Button();
-        exitBtn.Text = "退出"; exitBtn.Location = new Point(686, 496); exitBtn.Width = 100; exitBtn.Height = 34;
+        exitBtn.Text = "退出"; exitBtn.Location = new Point(686, 680); exitBtn.Width = 100; exitBtn.Height = 34;
         exitBtn.Click += delegate { Close(); };
         Controls.Add(exitBtn);
 
         logBox = new TextBox();
-        logBox.Location = new Point(24, 542); logBox.Width = 762; logBox.Height = 56;
+        logBox.Location = new Point(24, 726); logBox.Width = 762; logBox.Height = 76;
         logBox.Multiline = true; logBox.ReadOnly = true; logBox.ScrollBars = ScrollBars.Vertical;
         logBox.BackColor = Color.White;
         logBox.AllowDrop = true;
@@ -554,6 +667,7 @@ public class MainForm : Form
         {
             DetectProfile();
             RefreshPacks();
+            RefreshInstalled();
             StartWatcher();
         };
         FormClosing += delegate { if (watcher != null) watcher.EnableRaisingEvents = false; };
@@ -604,6 +718,47 @@ public class MainForm : Form
             watcher.Renamed += delegate { refreshTimer.Stop(); refreshTimer.Start(); };
         }
         catch { }
+    }
+
+    void RefreshInstalled()
+    {
+        installedList.Items.Clear();
+        var packs = Core.ListInstalled(profileBox.Text.Trim());
+        foreach (var p in packs) installedList.Items.Add(p, false);
+        if (packs.Count == 0) Log("配置目录里还没有已安装的角色包。");
+        else Log("已安装 " + packs.Count + " 个角色包。");
+    }
+
+    void DeleteSelected()
+    {
+        var packs = installedList.CheckedItems.Cast<Core.PackInfo>().ToList();
+        if (packs.Count == 0) { MessageBox.Show(this, "请先勾选要删除的已安装角色包。", "提示"); return; }
+        var profile = profileBox.Text.Trim();
+        if (!Core.IsThemeDir(profile))
+        {
+            MessageBox.Show(this, "配置目录无效：没有 themes\\audio-archive。", "无法删除", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+        if (MessageBox.Show(this, "将删除:\r\n" + string.Join("\r\n", packs.Select(p => "· " + p.Name + " " + p.Version).ToArray()) +
+            "\r\n\r\n删除的包会先移到安装备份目录，可以手动恢复。继续？", "确认删除", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        if (Core.FoobarRunning())
+        {
+            var r = MessageBox.Show(this, "删除前需要关闭 foobar2000，是否现在关闭？", "关闭播放器", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (r != DialogResult.Yes) return;
+        }
+        try
+        {
+            string exe;
+            var log = Core.Uninstall(profile, packs, out exe);
+            Log(log);
+            RefreshInstalled();
+            MessageBox.Show(this, "已删除所选角色包。\r\n\r\n需要恢复时，从 audio-archive-installer-backup 里的 packs 目录复制回去即可。", "完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            Log("错误: " + ex.Message);
+            MessageBox.Show(this, "删除失败：\r\n" + ex.Message, "失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     void BrowseProfile()
@@ -770,6 +925,16 @@ static class Program
                 string exe;
                 var log = Core.Install(profile, packs, false, out exe);
                 File.WriteAllText(args[3], log, new UTF8Encoding(true));
+                return true;
+            }
+            if (args[0] == "--uninstall" && args.Length >= 4)
+            {
+                var profile = args[1];
+                var ids = args[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                var packs = Core.ListInstalled(profile).Where(p => ids.Contains(p.Id)).ToList();
+                if (packs.Count == 0) { File.WriteAllText(args[3], "no matching installed packs"); return true; }
+                string exe;
+                File.WriteAllText(args[3], Core.Uninstall(profile, packs, out exe), new UTF8Encoding(true));
                 return true;
             }
             if (args[0] == "--restore" && args.Length >= 3)
