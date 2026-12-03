@@ -1,4 +1,4 @@
-# RhinE 角色包（非官方）
+# RhinE 角色包
 
 给 [RhinE（Audio Archive）](https://github.com/ericzhang12111-cell/RhinE) 用的**角色外观包**集合，附带一个 Windows 图形安装器。
 
