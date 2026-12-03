@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 下载 / 查看最新版本
+    url: https://github.com/AmenoTouka/RhinE-Packs/releases/latest
+    about: 安装器和角色包都在 Releases 里，先看这里有没有新版本
+  - name: 安装步骤与常见问题
+    url: https://github.com/AmenoTouka/RhinE-Packs#readme
+    about: 安装、回滚、兼容性说明都写在 README 里
