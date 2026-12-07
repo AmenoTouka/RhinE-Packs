@@ -15,7 +15,8 @@ static class Core
     public const string ThemeRel = @"themes\audio-archive";
     public const string JsRel = @"themes\audio-archive\js";
     public static readonly string[] PatchFiles = {
-        @"lib\ring.js", "fx.js", "manager.js", "archive.js", @"lib\emblem.js", @"lib\bus.js", "signal.js"
+        @"lib\ring.js", "fx.js", "manager.js", "archive.js", @"lib\emblem.js", @"lib\bus.js", "signal.js",
+        "style.js", @"lib\wallpaper.js"      // adaptive wallpaper: FIT / SIZE / SHIFT controls
     };
     public static readonly Dictionary<string, string> Markers = new Dictionary<string, string> {
         { @"lib\ring.js", "function angelina2D" },
@@ -24,7 +25,9 @@ static class Core
         { "archive.js", "no edge marker" },
         { @"lib\emblem.js", "SKYWALKER" },
         { @"lib\bus.js", "[\"skywalker\", \"SKYWALKER\"]" },
-        { "signal.js", "dp(560) * clamp(sh.scale || 1" }
+        { "signal.js", "dp(560) * clamp(sh.scale || 1" },
+        { "style.js", "sty-wp-zoom" },
+        { @"lib\wallpaper.js", "function wpFitMode" }
     };
 
     public static string BaseDir { get { return AppDomain.CurrentDomain.BaseDirectory; } }
