@@ -2,7 +2,7 @@
   "package": "ANGELINA for RhinE",
   "version": "2026-12-02",
   "theme": "RhinE (Audio Archive)",
-  "themeVersion": "2.4.2 及以上",
+  "themeVersion": "2.4.4",
   "profile": {
     "installer": "%APPDATA%\\foobar2000-v2",
     "portable": "<foobar2000>\\profile",
@@ -35,6 +35,14 @@
     },
     {
       "target": "themes/audio-archive/js/signal.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/style.js",
+      "suffix": ".bak-angelina"
+    },
+    {
+      "target": "themes/audio-archive/js/lib/wallpaper.js",
       "suffix": ".bak-angelina"
     }
   ],
@@ -78,6 +86,14 @@
       "from": "patches/signal.js",
       "to": "themes/audio-archive/js/signal.js",
       "type": "file"
+    },
+    {
+      "from": "patches/style.js",
+      "to": "themes/audio-archive/js/style.js"
+    },
+    {
+      "from": "patches/wallpaper.js",
+      "to": "themes/audio-archive/js/lib/wallpaper.js"
     }
   ],
   "verify": [
@@ -138,7 +154,7 @@
   "restart": "close foobar2000 gracefully, then start it again",
   "rollback": "restore each .bak-angelina over its target",
   "notes": [
-    "patches are written for RhinE 2.4.2 and verified on 2.4.3; do not mix with the 2.4.1 patches",
+    "patches are written for RhinE 2.4.2; do not mix with the 2.4.1 patches",
     "theme updates overwrite the seven patched files; reapply patches after updating",
     "the 3D ring needs ring.json scale plus the two scale-aware patches (ring.js, signal.js)",
     "default preset mode is light"
