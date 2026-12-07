@@ -30,12 +30,12 @@
 |---|---|
 | ![](docs/shots/03-lyrics.jpg) | ![](docs/shots/04-visualizer-3d.jpg) |
 
-| 04 可视化 · 2D 信封环 | 06 外观 → 预设 · 角色包 |
+| 04 可视化 · 2D 信封环 | 05 在线 · 导入歌单 |
 |---|---|
-| ![](docs/shots/05-visualizer-2d.jpg) | ![](docs/shots/06-presets.jpg) |
+| ![](docs/shots/05-visualizer-2d.jpg) | ![](docs/shots/06-online.jpg) |
 
-装上角色包后，**06 外观 → 06 预设** 里会多出角色卡片，点一下就能套用整套外壳 / 唱片盒 /
-配色 / 壁纸 / 开场动画 / 3D 环。
+装上角色包后，**06 外观 → 预设** 里会多出角色卡片，点一下就能套用整套外壳 / 唱片盒 /
+配色 / 壁纸 / 开场动画 / 3D 环（具体卡片以你安装的角色包为准）。
 
 ---
 
@@ -133,17 +133,19 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 ---
 ## 主题补丁做了什么
 
-9 个文件覆盖 RhinE 主题的同名脚本（基于 2.4.x）。所有角色共用这一套。
+9 个文件覆盖 RhinE 主题的同名脚本（基于 2.4.4）。所有角色共用这一套。
 
 | 文件 | 目标 | 作用 |
 |---|---|---|
-| `patches/ring.js` | `themes/audio-archive/js/lib/ring.js` | 2D 环主题化（角色专属信封印章 + 月桂），3D 环读取 `scale`，去掉原版交叉处白带 |
-| `patches/signal.js` | `themes/audio-archive/js/signal.js` | 角色包 3D 环尺寸上限乘以 `ring.json` 的 `scale`（默认 560 dp） |
+| `patches/ring.js` | `themes/audio-archive/js/lib/ring.js` | 角色专属 2D 环（支持代码绘制与图片两种形式）；3D 环读取 `scale`；去掉原版环交叉处的白带 |
+| `patches/signal.js` | `themes/audio-archive/js/signal.js` | 3D 环尺寸上限乘以 `ring.json` 的 `scale`（默认 560 dp） |
 | `patches/fx.js` | `themes/audio-archive/js/fx.js` | 关闭开场橙色覆盖滤镜（`FILM_ACCENT` 门控） |
-| `patches/manager.js` | `themes/audio-archive/js/manager.js` | 播放列表左下角装饰（`deco`） |
+| `patches/manager.js` | `themes/audio-archive/js/manager.js` | 播放列表左下角装饰（`deco`）；切换角色包时清理上一套 |
 | `patches/archive.js` | `themes/audio-archive/js/archive.js` | 去掉曲库面板图片左缘的标记竖线 |
-| `patches/lib/emblem.js` | `themes/audio-archive/js/lib/emblem.js` | 新增 `SKYWALKER` 矢量页头徽标 |
-| `patches/lib/bus.js` | `themes/audio-archive/js/lib/bus.js` | 把 `SKYWALKER` 注册进 EMBLEM 选项 |
+| `patches/lib/emblem.js` | `themes/audio-archive/js/lib/emblem.js` | 新增 `SKYWALKER` 矢量页头徽标（带翼展与浮动动画） |
+| `patches/lib/bus.js` | `themes/audio-archive/js/lib/bus.js` | 把 `SKYWALKER` 注册进 EMBLEM 选项（基线为 2.4.4，保留上游 QQ 歌词源） |
+| `patches/style.js` | `themes/audio-archive/js/style.js` | 06 外观 → 壁纸编辑器：目标 / 适应 / 缩放 / 水平 / 垂直 / 重置本页 |
+| `patches/wallpaper.js` | `themes/audio-archive/js/lib/wallpaper.js` | 壁纸自适应绘制：铺满或完整、按页面独立缩放与位移、焦点锚定 |
 
 > `ring.js` 与 `signal.js` 必须**成对**安装：缺 `signal.js` 时角色包的 3D 环会明显偏小。
 

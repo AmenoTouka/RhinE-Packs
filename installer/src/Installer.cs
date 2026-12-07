@@ -41,7 +41,7 @@ static class Core
             Directory.CreateDirectory(PacksDir);
             var note = Path.Combine(PacksDir, "把角色包压缩包放这里.txt");
             if (!File.Exists(note) && Directory.GetFiles(PacksDir).Length == 0 && Directory.GetDirectories(PacksDir).Length == 0)
-                File.WriteAllText(note, "把 ANGELINA / AZUSA 等角色包的发布 zip 拖进这个文件夹（或直接拖到安装器窗口），安装器会自动识别。\r\n不需要解压。\r\n", new UTF8Encoding(true));
+                File.WriteAllText(note, "把角色包的发布 zip 拖进这个文件夹（或直接拖到安装器窗口），安装器会自动识别。\r\n不需要解压。\r\n", new UTF8Encoding(true));
         }
         catch { }
     }
@@ -801,7 +801,7 @@ public class MainForm : Form
         var packs = Core.ListPacks();
         if (packs.Count == 0)
         {
-            Log("还没有角色包。把 ANGELINA / AZUSA 的发布 zip 放进 packs 文件夹，或直接拖到本窗口。");
+            Log("还没有角色包。把角色包的发布 zip 放进 packs 文件夹，或直接拖到本窗口。");
             return;
         }
         foreach (var p in packs) packList.Items.Add(p, true);
