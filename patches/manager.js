@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 // 02 · PLAYLISTS, left: the playlist manager and the track rail, one panel for both.
 //   manager  PLAYLISTS ……… 06, then one 26 dp row per playlist: a rail line whose length is log(item count), number,
 //            name, count. The active playlist is inverted with an orange square; the playing one has an orange tab.
@@ -29,21 +29,25 @@ const MW = () => dp(side("list") * Math.min(TEXT_SCALE, 1.3));   // the rail sta
 let W = 0, H = 0;
 // bottom-left decoration from the pack: the seaside GIF frames (deco/sea-01…08.png) and the doodle strip
 // (deco/doodle.png). Loaded lazily, repainted when a frame arrives and on the GIF's own 240 ms beat.
-const DECO = { dir: "", sea: [], doodle: null, photo: null, ornament: null, timer: 0 };
+const DECO = { dir: "", gen: 0, sea: [], doodle: null, photo: null, ornament: null, timer: 0 };
 function decoEnsure() {
     const p = packOn();
     const d = p ? packFile("deco", p) : "";
-    if (!d) return;
-    const dir = d.replace(/\\*$/, "\\");
+    // Packs without a deco folder must CLEAR the previous pack's decorations; the old code returned early
+    // here, so the stickers of the last pack stayed on the playlists page after switching to such a pack.
+    const dir = d ? d.replace(/\\*$/, "\\") : "";
     if (DECO.dir === dir) return;
-    DECO.dir = dir; DECO.sea = []; DECO.doodle = null; DECO.photo = null; DECO.ornament = null;
+    DECO.dir = dir;
+    const gen = ++DECO.gen;                 // guards the async loads below against a switch that already happened
+    DECO.sea = []; DECO.doodle = null; DECO.photo = null; DECO.ornament = null;
+    if (!dir) { window.Repaint(); return; }
     for (let i = 1; i <= 8; i++) {
         const idx = i - 1;
-        d2d.LoadImageAsyncV2(0, dir + "sea-" + pad(i, 2) + ".png").then(img => { if (img) { DECO.sea[idx] = img; window.Repaint(); } }, () => {});
+        d2d.LoadImageAsyncV2(0, dir + "sea-" + pad(i, 2) + ".png").then(img => { if (img && DECO.gen === gen) { DECO.sea[idx] = img; window.Repaint(); } }, () => {});
     }
-    d2d.LoadImageAsyncV2(0, dir + "doodle.png").then(img => { if (img) { DECO.doodle = img; window.Repaint(); } }, () => {});
-    d2d.LoadImageAsyncV2(0, dir + "photo.png").then(img => { if (img) { DECO.photo = img; window.Repaint(); } }, () => {});
-    d2d.LoadImageAsyncV2(0, dir + "ornament.png").then(img => { if (img) { DECO.ornament = img; window.Repaint(); } }, () => {});
+    d2d.LoadImageAsyncV2(0, dir + "doodle.png").then(img => { if (img && DECO.gen === gen) { DECO.doodle = img; window.Repaint(); } }, () => {});
+    d2d.LoadImageAsyncV2(0, dir + "photo.png").then(img => { if (img && DECO.gen === gen) { DECO.photo = img; window.Repaint(); } }, () => {});
+    d2d.LoadImageAsyncV2(0, dir + "ornament.png").then(img => { if (img && DECO.gen === gen) { DECO.ornament = img; window.Repaint(); } }, () => {});
     if (!DECO.timer) DECO.timer = window.SetInterval(() => { if (DECO.sea.length) window.Repaint(); }, 240);
 }
 function drawDeco(gr) {
