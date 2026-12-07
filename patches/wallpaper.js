@@ -171,7 +171,43 @@ function wpSource(path) {
     return null;
 }
 
-// the picture's place in the window (patch): cover (or fit) scaled by `zoom`, anchored on the focus point,
+// (patch) the page picked in 06 STYLE's TARGET: the preview shows that page, not always the view in use
+let WP_EDIT_VIEW = null;
+// (patch) build a preview of one page's picture at a given size, with that page's own fit/zoom/shift
+const WPV = { key: "", img: null };
+function wpPreviewFor(view, w, h) {
+    const b = STATE.wallpaper;
+    if (!b || !(w >= 1) || !(h >= 1)) return null;
+    const path = wpPathFor(b, view), file = wpFile(path);
+    if (!file) return null;
+    const src = wpSource(path);
+    if (!src) return null;
+    const a = wpAdj(view), cover = Math.max(w / src.Width, h / src.Height), fitS = Math.min(w / src.Width, h / src.Height);
+    const ck = [view, Math.round(w), Math.round(h), file, a.fit, a.zoom, a.panX, a.panY, a.focus ? a.focus.join(",") : "", b.look, b.veil, C.bg].join("|");
+    if (WPV.key === ck && WPV.img) return WPV.img;
+    const s = (a.fit === "fit" ? fitS : cover) * a.zoom, iw = src.Width * s, ih = src.Height * s;
+    let px, py;
+    if (a.fit === "fit") { px = (w - iw) / 2 + a.panX * w * .5; py = (h - ih) / 2 + a.panY * h * .5; }
+    else {
+        const fx = a.focus ? a.focus[0] : .5, fy = a.focus ? a.focus[1] : .5;
+        px = w / 2 - fx * iw; py = h / 2 - fy * ih;
+        px = Math.min(0, Math.max(w - iw, px)); py = Math.min(0, Math.max(h - ih, py));
+        px += a.panX * w * .5; py += a.panY * h * .5;
+    }
+    const img = d2d.CreateImage(Math.round(w), Math.round(h)), g = img.GetGraphics();
+    try {
+        g.FillSolidRect(0, 0, w, h, C.bg);
+        const pw2 = Math.max(1, Math.round(iw)), ph2 = Math.max(1, Math.round(ih));
+        let pic;
+        try { pic = src.Resize(pw2, ph2, 7); } catch (e) { pic = src.Resize(pw2, ph2); }
+        if (b.look === "frost") pic.StackBlur(6);
+        g.DrawImage(pic, px, py, iw, ih, 0, 0, pic.Width, pic.Height);
+        g.FillSolidRect(0, 0, w, h, withAlpha(C.bg, WP_VEIL[b.veil]));
+    } finally { img.ReleaseGraphics(g); }
+    WPV.key = ck; WPV.img = img;                              // (patch) reuse until something changes
+    return img;
+}
+// (patch) the picture's place in the window: cover (or fit) scaled by `zoom`, anchored on the focus point,
 // moved by panX/panY. The focus part is clamped so a covering picture never leaves a gap; the shift is not,
 // so the control still does something on a screen whose aspect ratio exactly matches the picture (where
 // there is no crop slack at all) -- the page colour then shows at the edge the user pushed towards.
@@ -278,6 +314,15 @@ function drawWallpaper(gr, panel, x, y, w, h, dx = x, dy = y) {
 }
 // the stage panel's part (the Style view is drawn there) fitted into a box, for 06 STYLE's preview
 function wallpaperPreview(gr, x, y, w, h) {
+    // (patch) the editor draws the page picked in TARGET, so its picture and its own framing show here;
+    // with ALL picked, the view in use is shown
+    const view = WP_EDIT_VIEW || wpView("stage");
+    const own = wpPreviewFor(view, Math.round(w), Math.round(h));
+    if (own) {
+        gr.DrawImage(own, x, y, w, h, 0, 0, own.Width, own.Height);
+        try { own.Dispose(); } catch (e) {}
+        return true;
+    }
     const c = wpComp("stage");
     if (!c) return false;
     const k = Math.max(w / c.w, h / c.h), sw = w / k, sh = h / k;

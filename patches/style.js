@@ -1089,23 +1089,27 @@ function wrapGroups(groups, x, y, x1) {
 const wpPct = v => (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
 function wpStepper(gr, x0, y, labelTxt, valTxt, idBase) {
     const s2 = st(GRID_ST.count, 0), hh = dp(22), bw = dp(26), vw = dp(58);
-    const ty2 = y + Math.round((hh - labelHeight(GRID_ST.count)) / 2), lx = x0 + dp(76);
+    const ty2 = y + Math.round((hh - labelHeight(GRID_ST.count)) / 2), lx = x0 + dp(86);
     label(gr, labelTxt, st(GRID_ST.count, C["text-muted"]), x0, ty2);
+    // (patch) the marks are drawn as bars, not glyphs: a '-' or '+' in the theme's font can come out as a blob
+    const cx = (bx) => bx + bw / 2, cy = y + hh / 2, arm = dp(5), th = Math.max(1, dp(1.4));
     gr.FillSolidRect(lx, y, bw, hh, C.fg);
-    label(gr, "-", st(GRID_ST.count, C.bg), lx + dp(9), ty2);
+    gr.FillSolidRect(Math.round(cx(lx) - arm), Math.round(cy - th / 2), Math.round(arm * 2), Math.round(th), C.bg);
     hits.add(idBase + "-dec", lx, y, bw, hh);
     box(gr, lx + bw, y, vw, hh, C["line-dim"]);
     label(gr, valTxt, st(GRID_ST.count, C.fg), lx + bw + dp(8), ty2);
-    gr.FillSolidRect(lx + bw + vw, y, bw, hh, C.fg);
-    label(gr, "+", st(GRID_ST.count, C.bg), lx + bw + vw + dp(9), ty2);
-    hits.add(idBase + "-inc", lx + bw + vw, y, bw, hh);
+    const rx = lx + bw + vw;
+    gr.FillSolidRect(rx, y, bw, hh, C.fg);
+    gr.FillSolidRect(Math.round(cx(rx) - arm), Math.round(cy - th / 2), Math.round(arm * 2), Math.round(th), C.bg);
+    gr.FillSolidRect(Math.round(cx(rx) - th / 2), Math.round(cy - arm), Math.round(th), Math.round(arm * 2), C.bg);
+    hits.add(idBase + "-inc", rx, y, bw, hh);
 }
 function drawWallpaperEditor(gr, x0, y, w, y1) {
     const b = STATE.wallpaper || WP_START, s = st(GRID_ST.count, 0), hh = dp(22);
     const ty = yy => yy + Math.round((hh - labelHeight(GRID_ST.count)) / 2);
     label(gr, tr("WALLPAPER"), st(STY_ST.big, C.fg), x0, y);
     y += labelHeight(STY_ST.big) + dp(6);
-    text(gr, tr("A picture behind the views below: one that comes with the theme, or one of your own."), 10, 500, C["fg-soft"], x0, y, w, dp(18));
+    text(gr, "背景图：来自主题自带，或当前角色包；下方可针对每个页面单独调整构图。", 10, 500, C["fg-soft"], x0, y, w, dp(18));   // (patch) no user pictures any more
     y += dp(30);
     const ph = Math.max(dp(80), Math.min(Math.round(w * 9 / 16), y1 - y - dp(340) - drawWallpaperBuiltIns(null, x0, 0, w)));   // (patch: four more rows below)
     if (!(b.path && wallpaperPreview(gr, x0, y, w, ph))) {
@@ -1133,12 +1137,12 @@ function drawWallpaperEditor(gr, x0, y, w, y1) {
     // (patch) SCALE and SHIFT as fine steppers: 5 % a step for the size, 1 % for the position, on the page in TARGET
     const tA = STY.wpTarget || "all", eA = wpAdj(tA === "all" ? null : tA);
     y += dp(4);
-    wpStepper(gr, x0, y, tr("SCALE"), Math.round(eA.zoom * 100) + "%", "sty-wp-zoom"); y += dp(30);
-    wpStepper(gr, x0, y, tr("SHIFT X"), wpPct(eA.panX), "sty-wp-panx"); y += dp(30);
-    wpStepper(gr, x0, y, tr("SHIFT Y"), wpPct(eA.panY), "sty-wp-pany"); y += dp(30);
+    wpStepper(gr, x0, y, "缩放", Math.round(eA.zoom * 100) + "%", "sty-wp-zoom"); y += dp(30);
+    wpStepper(gr, x0, y, "水平", wpPct(eA.panX), "sty-wp-panx"); y += dp(30);
+    wpStepper(gr, x0, y, "垂直", wpPct(eA.panY), "sty-wp-pany"); y += dp(30);
     // (patch) a page picked in TARGET holds its own values: this drops them, back to ALL
     if (STY.wpTarget) {
-        const txt = tr("RESET THIS PAGE"), s2 = st(GRID_ST.count, 0), bw = labelWidth(txt, s2) + dp(24), bh = dp(22), hov = STY.wpHover === "reset";
+        const txt = "重置本页", s2 = st(GRID_ST.count, 0), bw = labelWidth(txt, s2) + dp(24), bh = dp(22), hov = STY.wpHover === "reset";
         gr.FillSolidRect(x0, y, bw, bh, hov ? C.accent : C.fg);
         label(gr, txt, st(GRID_ST.count, hov ? C["on-accent"] : C.bg, hov ? C.accent : C.fg), x0 + dp(12), y + Math.round((bh - labelHeight(GRID_ST.count)) / 2));
         hits.add("sty-wp-reset", x0, y, bw, bh);
@@ -1152,8 +1156,8 @@ const wallpaperGroups = () => {
     // let the user keep the subject in frame instead of a plain centred cover.
     const t = STY.wpTarget || "all", e = wpAdj(t === "all" ? null : t);
     return [["VIEWS", WP_VIEWS, b.views, "sty-wp-view", true], ["LOOK", WP_LOOKS, b.look, "sty-wp-look"], ["VEIL", WP_VEILS, b.veil, "sty-wp-veil"],
-            ["TARGET", [["all", "ALL"]].concat(WP_VIEWS), t, "sty-wp-target"],
-            ["FIT", WP_FITS, e.fit, "sty-wp-fit"]];
+            ["目标", [["all", "全部"]].concat(WP_VIEWS), t, "sty-wp-target"],
+            ["适应", [["cover", "铺满"], ["fit", "完整"]], e.fit, "sty-wp-fit"]];
 };
 // (patch) send one adjustment (or drop a page's overrides) for the page picked in TARGET
 function wpAdjApply(k, v) {
@@ -1557,7 +1561,7 @@ function styleClick(a) {
     }
     else if (a.id === "sty-wp-look") send("wallpaper", { look: a.data });
     else if (a.id === "sty-wp-veil") send("wallpaper", { veil: a.data });
-    else if (a.id === "sty-wp-target") { STY.wpTarget = a.data === "all" ? null : a.data; window.Repaint(); }   // (patch)
+    else if (a.id === "sty-wp-target") { STY.wpTarget = a.data === "all" ? null : a.data; WP_EDIT_VIEW = STY.wpTarget; window.Repaint(); }   // (patch) preview follows
     else if (a.id === "sty-wp-fit") wpAdjApply("fit", a.data);                                  // (patch) cover / fit
     else if (a.id === "sty-wp-zoom-dec" || a.id === "sty-wp-zoom-inc") {                        // (patch) size, 5 % a step
         const e = wpAdj(STY.wpTarget || null), d = a.id.endsWith("inc") ? .05 : -.05;
