@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // 02 · PLAYLISTS, left: the playlist manager and the track rail, one panel for both.
 //   manager  PLAYLISTS ……… 06, then one 26 dp row per playlist: a rail line whose length is log(item count), number,
 //            name, count. The active playlist is inverted with an orange square; the playing one has an orange tab.

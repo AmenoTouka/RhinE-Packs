@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // 04 · SIGNAL (drawn by the stage panel; stage.js includes this file): a purely graphical monitor of what is playing.
 //   the ∞ ring with its light pulses (3D render or 2D stroke, MODEL toggle / R), a 48-band spectrum strip under it and
 //   the whole-track signal trace along the bottom (click to seek), framed by corner brackets and registration crosses.

@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // Wallpaper (06 STYLE › DISPLAY › WALLPAPER): a picture behind the views the user picks: ARCHIVE, PLAYLISTS (its side
 // columns: the native playlist cannot show one), LYRICS and SIGNAL; one that comes with the theme or one of the user's
 // own. It covers the whole window (cropped to fill it) and each panel draws its own part, so the parts line up across
@@ -65,8 +65,17 @@ function wpName(path) {
 // x/y shift on top, and a FIT mode that shows the whole picture instead (page-colour bands at the sides).
 const WP_FITS = [["cover", "COVER"], ["fit", "FIT"]];
 const WP_ZOOMS = [["0.9", "90"], ["1", "100"], ["1.1", "110"], ["1.25", "125"], ["1.5", "150"]];
-const WP_SHIFTS = [["-1", "◀"], ["0", "·"], ["1", "▶"]];
+const WP_SHIFTS = [["-1", "-1"], ["0", "0"], ["1", "+1"]];
+const WP_ADJ_KEYS = ["fit", "zoom", "panX", "panY", "focus"];
 const wpNum = (v, d, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+// (patch) one view's picture settings: the global ones, overridden by STATE.wallpaper.adj[view]
+function wpAdj(view) {
+    const b = STATE.wallpaper || {};
+    const g = { fit: b.fit === "fit" ? "fit" : "cover", zoom: b.zoom || 1,
+                panX: b.panX || 0, panY: b.panY || 0, focus: b.focus || null };
+    const o = view && b.adj && b.adj[view];
+    return o ? Object.assign(g, o) : g;
+}
 function wpFitMode() {                  // (the installer's marker for this file)
     return (STATE.wallpaper && STATE.wallpaper.fit === "fit") ? "fit" : "cover";
 }
@@ -83,6 +92,23 @@ function pickWallpaper(w) {
                   panY: wpNum(w.panY, 0, -1, 1),            // (patch) shift down (+) / up (-)
                   focus: Array.isArray(w.focus) && w.focus.length >= 2 && isFinite(w.focus[0]) && isFinite(w.focus[1])
                        ? [wpNum(w.focus[0], .5, 0, 1), wpNum(w.focus[1], .5, 0, 1)] : null };
+    // (patch) per-view overrides, so each page's picture can be framed on its own
+    if (w.adj && typeof w.adj === "object") {
+        const adj = {};
+        for (const [v] of WP_VIEWS) {
+            const o = w.adj[v];
+            if (!o || typeof o !== "object") continue;
+            const e = {};
+            if (o.fit === "fit" || o.fit === "cover") e.fit = o.fit;
+            if (typeof o.zoom === "number" && isFinite(o.zoom)) e.zoom = wpNum(o.zoom, 1, .5, 4);
+            if (typeof o.panX === "number" && isFinite(o.panX)) e.panX = wpNum(o.panX, 0, -1, 1);
+            if (typeof o.panY === "number" && isFinite(o.panY)) e.panY = wpNum(o.panY, 0, -1, 1);
+            if (Array.isArray(o.focus) && isFinite(o.focus[0]) && isFinite(o.focus[1]))
+                e.focus = [wpNum(o.focus[0], .5, 0, 1), wpNum(o.focus[1], .5, 0, 1)];
+            if (Object.keys(e).length) adj[v] = e;
+        }
+        if (Object.keys(adj).length) out.adj = adj;
+    }
     // The pictures per view go with a pack's picture only: choosing any other picture (06 STYLE sends just its path,
     // merged over the wallpaper in use) or none lets them go. Kept in the views' order, so that a preset that has them
     // compares equal to the state (style.js presetMatches compares them as JSON).
@@ -146,25 +172,35 @@ function wpSource(path) {
 }
 
 // the picture's place in the window (patch): cover (or fit) scaled by `zoom`, anchored on the focus point,
-// moved by panX/panY, then clamped so a covering picture never leaves a gap
-function wpCover(img) {
-    const b = STATE.wallpaper || {};
+// moved by panX/panY. The focus part is clamped so a covering picture never leaves a gap; the shift is not,
+// so the control still does something on a screen whose aspect ratio exactly matches the picture (where
+// there is no crop slack at all) -- the page colour then shows at the edge the user pushed towards.
+function wpCover(img, view) {
+    const a = wpAdj(view);
     const cover = Math.max(GEOM.w / img.Width, GEOM.h / img.Height);
-    const fit = Math.min(GEOM.w / img.Width, GEOM.h / img.Height);
-    const s = (b.fit === "fit" ? fit : cover) * (b.zoom || 1);
+    const fitS = Math.min(GEOM.w / img.Width, GEOM.h / img.Height);
+    const s = (a.fit === "fit" ? fitS : cover) * a.zoom;
     const iw = img.Width * s, ih = img.Height * s;
-    const fx = b.focus ? b.focus[0] : .5, fy = b.focus ? b.focus[1] : .5;
-    let x = GEOM.w / 2 - fx * iw + (b.panX || 0) * GEOM.w * .5;
-    let y = GEOM.h / 2 - fy * ih + (b.panY || 0) * GEOM.h * .5;
-    x = iw >= GEOM.w ? Math.min(0, Math.max(GEOM.w - iw, x)) : (GEOM.w - iw) / 2;
-    y = ih >= GEOM.h ? Math.min(0, Math.max(GEOM.h - ih, y)) : (GEOM.h - ih) / 2;
+    let x, y;
+    if (a.fit === "fit") {
+        x = (GEOM.w - iw) / 2 + a.panX * GEOM.w * .5;      // whole picture, page colour at the sides
+        y = (GEOM.h - ih) / 2 + a.panY * GEOM.h * .5;
+    } else {
+        const fx = a.focus ? a.focus[0] : .5, fy = a.focus ? a.focus[1] : .5;
+        x = GEOM.w / 2 - fx * iw;                          // focus anchored
+        y = GEOM.h / 2 - fy * ih;
+        x = Math.min(0, Math.max(GEOM.w - iw, x));         // no gap from the focus part alone
+        y = Math.min(0, Math.max(GEOM.h - ih, y));
+        x += a.panX * GEOM.w * .5;                          // the user's shift is free (may show a band)
+        y += a.panY * GEOM.h * .5;
+    }
     return { s, x, y };
 }
 
 function wpBuild(panel, src) {
     const b = STATE.wallpaper, r = GEOM.r[panel];
     if (!b || !r || !src || !(r[2] >= 1) || !(r[3] >= 1) || !(GEOM.w >= 1) || !(GEOM.h >= 1)) return null;
-    const [px, py, pw, ph] = r, cv = wpCover(src), img = d2d.CreateImage(pw, ph), g = img.GetGraphics();
+    const [px, py, pw, ph] = r, view = wpView(panel), cv = wpCover(src, view), img = d2d.CreateImage(pw, ph), g = img.GetGraphics();
     try {
         g.FillSolidRect(0, 0, pw, ph, C.bg);
         if (b.look === "halftone") wpHalftone(g, src, cv, r);
@@ -212,7 +248,7 @@ function wpComp(panel) {
     if (!b || !b.path || !r) return (WP.comp = null);
     const path = wpPathFor(b, wpView(panel)), file = wpFile(path), src = file ? wpSource(path) : null;
     if (!src) return (WP.comp = null);
-    const key = [file, b.look, b.veil, C.bg, GEOM.w, GEOM.h, r.join(","), b.fit || "cover", b.zoom || 1, b.panX || 0, b.panY || 0, b.focus ? b.focus.join(",") : ""].join("|");   // (patch: the fit controls change the crop)
+    const view = wpView(panel), a = wpAdj(view), key = [file, b.look, b.veil, C.bg, GEOM.w, GEOM.h, r.join(","), a.fit, a.zoom, a.panX, a.panY, a.focus ? a.focus.join(",") : ""].join("|");   // (patch: the fit controls change the crop)
     const e = wpTouch(WP.comps, file, WP.comps.get(file) || { key: "", comp: null, timer: 0 });
     if (key !== e.key) {
         // the first time at once; a new size or look a moment later (a resize sends many sizes in a row)

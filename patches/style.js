@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // 06 · STYLE (stage.js includes this file): the array's case skins, the colour schemes and the room's cases as cards,
 // with a large preview of the card under the mouse (else of what is in use) and one click to apply. Applying is live: a skin changes the cases
 // everywhere at once, a scheme runs under the light / dark sweep. PLAY INTRO (the boot film of the skin in use, in the
@@ -47,7 +47,7 @@ const SCHEME_ABOUT = {
 };
 const STY = { img: new Map(), thumbs: new Map(), hover: null, gen: 0, shown: false,   // img: skin id -> { array, hero }; thumbs: wpThumb
               scroll: 0, max: 0, drag: null, barHover: false,     // the left column's scroll (px), how far it goes, its bar
-              tab: "look", tabHover: null };
+              tab: "look", tabHover: null, wpTarget: null };   // (patch) which page the wallpaper adjustments apply to (null = all)
 // The left column is six pages (the page last open is kept): the cards of one kind with the settings that go with them,
 // so each page fits most windows without scrolling and its cards can be as large as their names need.
 //   look     ARRAY CASE: the case skins of the array and the grid
@@ -1119,17 +1119,43 @@ function drawWallpaperEditor(gr, x0, y, w, y1) {
         segToggle(gr, xr, y, title, items, cur, id, !!marks);
         y += dp(34);
     }
+    // (patch) a page picked in TARGET holds its own values: this drops them, back to ALL
+    if (STY.wpTarget) {
+        const txt = tr("RESET THIS PAGE"), s2 = st(GRID_ST.count, 0), bw = labelWidth(txt, s2) + dp(24), bh = dp(22), hov = STY.wpHover === "reset";
+        gr.FillSolidRect(x0, y, bw, bh, hov ? C.accent : C.fg);
+        label(gr, txt, st(GRID_ST.count, hov ? C["on-accent"] : C.bg, hov ? C.accent : C.fg), x0 + dp(12), y + Math.round((bh - labelHeight(GRID_ST.count)) / 2));
+        hits.add("sty-wp-reset", x0, y, bw, bh);
+    }
 }
+const WP_SHIFT_Y = [["-1", "-1"], ["0", "0"], ["1", "+1"]];   // (patch) plain ASCII: these files are read as UTF-8 + BOM
 const wallpaperGroups = () => {
     const b = STATE.wallpaper || WP_START;
-    // (patch) FIT / SIZE / SHIFT X / SHIFT Y: a picture made for one aspect ratio gets cropped differently on
-    // other screens; these let the user keep the subject in frame instead of the plain centred cover.
+    // (patch) FIT / SCALE / SHIFT X / SHIFT Y apply to the page picked in TARGET (ALL = every page that has no
+    // override of its own). A picture made for one aspect ratio gets cropped differently on other screens; these
+    // let the user keep the subject in frame instead of a plain centred cover.
+    const t = STY.wpTarget || "all", e = wpAdj(t === "all" ? null : t);
     return [["VIEWS", WP_VIEWS, b.views, "sty-wp-view", true], ["LOOK", WP_LOOKS, b.look, "sty-wp-look"], ["VEIL", WP_VEILS, b.veil, "sty-wp-veil"],
-            ["FIT", WP_FITS, b.fit || "cover", "sty-wp-fit"],
-            ["SIZE", WP_ZOOMS, String(b.zoom || 1), "sty-wp-zoom"],
-            ["SHIFT X", WP_SHIFTS, String(b.panX || 0), "sty-wp-panx"],
-            ["SHIFT Y", [["-1", "▲"], ["0", "·"], ["1", "▼"]], String(b.panY || 0), "sty-wp-pany"]];
+            ["TARGET", [["all", "ALL"]].concat(WP_VIEWS), t, "sty-wp-target"],
+            ["FIT", WP_FITS, e.fit, "sty-wp-fit"],
+            ["SCALE", WP_ZOOMS, String(e.zoom), "sty-wp-zoom"],
+            ["SHIFT X", WP_SHIFTS, String(e.panX), "sty-wp-panx"],
+            ["SHIFT Y", WP_SHIFT_Y, String(e.panY), "sty-wp-pany"]];
 };
+// (patch) send one adjustment (or drop a page's overrides) for the page picked in TARGET
+function wpAdjApply(k, v) {
+    const t = STY.wpTarget || "all";
+    if (t === "all") { const p = {}; p[k] = v; send("wallpaper", p); return; }
+    const b = STATE.wallpaper || {}, adj = Object.assign({}, b.adj || {}), e = Object.assign({}, adj[t] || {});
+    e[k] = v; adj[t] = e;
+    send("wallpaper", { adj });
+}
+function wpAdjReset() {
+    const t = STY.wpTarget || "all";
+    if (t === "all") { send("wallpaper", { fit: "cover", zoom: 1, panX: 0, panY: 0 }); return; }
+    const b = STATE.wallpaper || {}, adj = Object.assign({}, b.adj || {});
+    delete adj[t];
+    send("wallpaper", { adj });
+}
 // COMES WITH THE THEME: the built-in pictures (WP_BUILTIN) as thumbnails in the mode's version, a click puts one up.
 // Returns the y below the row (gr null: only measures, from y 0).
 function drawWallpaperBuiltIns(gr, x0, y, w) {
@@ -1412,7 +1438,7 @@ function setCustom(u) {
 
 // ------------------------------------------------------------------------------------------------------- input
 function styleMouseMove(a) {
-    const wh = !a ? null : a.id === "sty-wp-pick" || a.id === "sty-wp-off" || a.id === "sty-wp-open" ? a.id.slice(7) : a.id === "sty-wp-builtin" ? "bi:" + a.data : a.id === "sty-hearth" ? "hearth" : null;
+    const wh = !a ? null : a.id === "sty-wp-pick" || a.id === "sty-wp-off" || a.id === "sty-wp-open" ? a.id.slice(7) : a.id === "sty-wp-builtin" ? "bi:" + a.data : a.id === "sty-hearth" ? "hearth" : a.id === "sty-wp-reset" ? "reset" : null;
     if (wh !== (STY.wpHover || null)) { STY.wpHover = wh; window.Repaint(); }
     const cp = a && a.id === "sty-cpick" ? a.data : null;
     if (cp !== (STY.cpick || null)) { STY.cpick = cp; window.Repaint(); }
@@ -1523,8 +1549,10 @@ function styleClick(a) {
     }
     else if (a.id === "sty-wp-look") send("wallpaper", { look: a.data });
     else if (a.id === "sty-wp-veil") send("wallpaper", { veil: a.data });
-    else if (a.id === "sty-wp-fit") send("wallpaper", { fit: a.data });                        // (patch) cover / fit
-    else if (a.id === "sty-wp-zoom") send("wallpaper", { zoom: parseFloat(a.data) || 1 });     // (patch) 90…150 %
-    else if (a.id === "sty-wp-panx") send("wallpaper", { panX: +a.data || 0 });                // (patch) move left / right
-    else if (a.id === "sty-wp-pany") send("wallpaper", { panY: +a.data || 0 });                // (patch) move up / down
+    else if (a.id === "sty-wp-target") { STY.wpTarget = a.data === "all" ? null : a.data; window.Repaint(); }   // (patch)
+    else if (a.id === "sty-wp-fit") wpAdjApply("fit", a.data);                                  // (patch) cover / fit
+    else if (a.id === "sty-wp-zoom") wpAdjApply("zoom", parseFloat(a.data) || 1);               // (patch) 90…150 %
+    else if (a.id === "sty-wp-panx") wpAdjApply("panX", +a.data || 0);                          // (patch) move left / right
+    else if (a.id === "sty-wp-pany") wpAdjApply("panY", +a.data || 0);                          // (patch) move up / down
+    else if (a.id === "sty-wp-reset") wpAdjReset();                                             // (patch) back to the inherited values
 }

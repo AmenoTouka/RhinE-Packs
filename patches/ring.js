@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // The ∞ Möbius ring, drawn into any rectangle: centre (cx, cy) and width w in px. A pure display.
 //   3D — the Blender still for the active mode (assets/render/ring/ring-{day,night}.png) with light pulses along the
 //        exported inlay path (ring.json → fiber: x, y, depth, visible; two laps = one groove); only the pulses move
