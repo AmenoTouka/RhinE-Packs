@@ -1085,6 +1085,21 @@ function wrapGroups(groups, x, y, x1) {
 }
 // The wallpaper's editor (lib/wallpaper.js): the picture as the stage shows it (look and veil applied), CHOOSE / REMOVE,
 // the pictures that come with the theme, then where it shows, its look and its veil.
+// (patch) a [-] value [+] row: the value moves a step at a time, so it can be nudged instead of jumping between presets
+const wpPct = v => (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
+function wpStepper(gr, x0, y, labelTxt, valTxt, idBase) {
+    const s2 = st(GRID_ST.count, 0), hh = dp(22), bw = dp(26), vw = dp(58);
+    const ty2 = y + Math.round((hh - labelHeight(GRID_ST.count)) / 2), lx = x0 + dp(76);
+    label(gr, labelTxt, st(GRID_ST.count, C["text-muted"]), x0, ty2);
+    gr.FillSolidRect(lx, y, bw, hh, C.fg);
+    label(gr, "-", st(GRID_ST.count, C.bg), lx + dp(9), ty2);
+    hits.add(idBase + "-dec", lx, y, bw, hh);
+    box(gr, lx + bw, y, vw, hh, C["line-dim"]);
+    label(gr, valTxt, st(GRID_ST.count, C.fg), lx + bw + dp(8), ty2);
+    gr.FillSolidRect(lx + bw + vw, y, bw, hh, C.fg);
+    label(gr, "+", st(GRID_ST.count, C.bg), lx + bw + vw + dp(9), ty2);
+    hits.add(idBase + "-inc", lx + bw + vw, y, bw, hh);
+}
 function drawWallpaperEditor(gr, x0, y, w, y1) {
     const b = STATE.wallpaper || WP_START, s = st(GRID_ST.count, 0), hh = dp(22);
     const ty = yy => yy + Math.round((hh - labelHeight(GRID_ST.count)) / 2);
@@ -1099,14 +1114,10 @@ function drawWallpaperEditor(gr, x0, y, w, y1) {
     }
     box(gr, x0, y, w, ph, C["line-faint"]);
     y += ph + dp(16);
-    // [CHOOSE PICTURE …]  NAME.JPG                                                           [REMOVE]
-    const pick = tr(b.path ? "CHANGE PICTURE …" : "CHOOSE PICTURE …"), pw = labelWidth(pick, s) + dp(24), hov = STY.wpHover === "pick";
-    gr.FillSolidRect(x0, y, pw, hh, hov ? C.accent : C.fg);
-    label(gr, pick, st(GRID_ST.count, hov ? C["on-accent"] : C.bg, hov ? C.accent : C.fg), x0 + dp(12), ty(y));
-    hits.add("sty-wp-pick", x0, y, pw, hh);
+    // (patch) no picker for the user's own picture: a background comes from the theme's set or a character pack only
     if (b.path) {
         const rm = tr("REMOVE"), rw = labelWidth(rm, s) + dp(24), name = wpName(b.path), nst = st(GRID_ST.count, C["fg-soft"]);
-        label(gr, fitLabel(name, nst, w - pw - rw - dp(28)), nst, x0 + pw + dp(14), ty(y));
+        label(gr, fitLabel(name, nst, w - rw - dp(22)), nst, x0, ty(y));
         box(gr, x0 + w - rw, y, rw, hh, STY.wpHover === "off" ? C.accent : C["line-dim"]);
         label(gr, rm, st(GRID_ST.count, C.fg), x0 + w - rw + dp(12), ty(y));
         hits.add("sty-wp-off", x0 + w - rw, y, rw, hh);
@@ -1119,6 +1130,12 @@ function drawWallpaperEditor(gr, x0, y, w, y1) {
         segToggle(gr, xr, y, title, items, cur, id, !!marks);
         y += dp(34);
     }
+    // (patch) SCALE and SHIFT as fine steppers: 5 % a step for the size, 1 % for the position, on the page in TARGET
+    const tA = STY.wpTarget || "all", eA = wpAdj(tA === "all" ? null : tA);
+    y += dp(4);
+    wpStepper(gr, x0, y, tr("SCALE"), Math.round(eA.zoom * 100) + "%", "sty-wp-zoom"); y += dp(30);
+    wpStepper(gr, x0, y, tr("SHIFT X"), wpPct(eA.panX), "sty-wp-panx"); y += dp(30);
+    wpStepper(gr, x0, y, tr("SHIFT Y"), wpPct(eA.panY), "sty-wp-pany"); y += dp(30);
     // (patch) a page picked in TARGET holds its own values: this drops them, back to ALL
     if (STY.wpTarget) {
         const txt = tr("RESET THIS PAGE"), s2 = st(GRID_ST.count, 0), bw = labelWidth(txt, s2) + dp(24), bh = dp(22), hov = STY.wpHover === "reset";
@@ -1136,10 +1153,7 @@ const wallpaperGroups = () => {
     const t = STY.wpTarget || "all", e = wpAdj(t === "all" ? null : t);
     return [["VIEWS", WP_VIEWS, b.views, "sty-wp-view", true], ["LOOK", WP_LOOKS, b.look, "sty-wp-look"], ["VEIL", WP_VEILS, b.veil, "sty-wp-veil"],
             ["TARGET", [["all", "ALL"]].concat(WP_VIEWS), t, "sty-wp-target"],
-            ["FIT", WP_FITS, e.fit, "sty-wp-fit"],
-            ["SCALE", WP_ZOOMS, String(e.zoom), "sty-wp-zoom"],
-            ["SHIFT X", WP_SHIFTS, String(e.panX), "sty-wp-panx"],
-            ["SHIFT Y", WP_SHIFT_Y, String(e.panY), "sty-wp-pany"]];
+            ["FIT", WP_FITS, e.fit, "sty-wp-fit"]];
 };
 // (patch) send one adjustment (or drop a page's overrides) for the page picked in TARGET
 function wpAdjApply(k, v) {
@@ -1531,13 +1545,7 @@ function styleClick(a) {
         setCustom(u);
     }
     else if (a.id === "sty-creset") setCustom(JSON.parse(JSON.stringify(CUSTOM_START)));
-    else if (a.id === "sty-wp-pick") {
-        const b = STATE.wallpaper || WP_START, dir = b.path ? b.path.slice(0, b.path.lastIndexOf("\\") + 1) : "";
-        let p = "";
-        try { p = utils.FilePicker(tr("Choose a picture"), dir, "Pictures (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp|All files (*.*)|*.*", 0, window.ID); }
-        catch (e) { return; }
-        if (p) { delete WP.failed[p]; send("wallpaper", { path: p, views: b.views.length ? b.views : WP_START.views }); }
-    }
+    
     else if (a.id === "sty-wp-builtin") {
         const b = STATE.wallpaper || WP_START, p = "theme:" + a.data;
         if (p !== b.path) { delete WP.failed[p]; send("wallpaper", { path: p, views: b.views.length ? b.views : WP_START.views }); }
@@ -1551,8 +1559,17 @@ function styleClick(a) {
     else if (a.id === "sty-wp-veil") send("wallpaper", { veil: a.data });
     else if (a.id === "sty-wp-target") { STY.wpTarget = a.data === "all" ? null : a.data; window.Repaint(); }   // (patch)
     else if (a.id === "sty-wp-fit") wpAdjApply("fit", a.data);                                  // (patch) cover / fit
-    else if (a.id === "sty-wp-zoom") wpAdjApply("zoom", parseFloat(a.data) || 1);               // (patch) 90…150 %
-    else if (a.id === "sty-wp-panx") wpAdjApply("panX", +a.data || 0);                          // (patch) move left / right
-    else if (a.id === "sty-wp-pany") wpAdjApply("panY", +a.data || 0);                          // (patch) move up / down
+    else if (a.id === "sty-wp-zoom-dec" || a.id === "sty-wp-zoom-inc") {                        // (patch) size, 5 % a step
+        const e = wpAdj(STY.wpTarget || null), d = a.id.endsWith("inc") ? .05 : -.05;
+        wpAdjApply("zoom", Math.min(3, Math.max(.5, Math.round((e.zoom + d) * 100) / 100)));
+    }
+    else if (a.id === "sty-wp-panx-dec" || a.id === "sty-wp-panx-inc") {                        // (patch) shift X, 1 % a step
+        const e = wpAdj(STY.wpTarget || null), d = a.id.endsWith("inc") ? .01 : -.01;
+        wpAdjApply("panX", Math.min(.5, Math.max(-.5, Math.round((e.panX + d) * 100) / 100)));
+    }
+    else if (a.id === "sty-wp-pany-dec" || a.id === "sty-wp-pany-inc") {                        // (patch) shift Y, 1 % a step
+        const e = wpAdj(STY.wpTarget || null), d = a.id.endsWith("inc") ? .01 : -.01;
+        wpAdjApply("panY", Math.min(.5, Math.max(-.5, Math.round((e.panY + d) * 100) / 100)));
+    }
     else if (a.id === "sty-wp-reset") wpAdjReset();                                             // (patch) back to the inherited values
 }
