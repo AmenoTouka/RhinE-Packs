@@ -75,7 +75,7 @@ const lyrFixed = () => STATE.lyricsSource === "lrclib" || STATE.lyricsSource ===
 const lyrNetease = () => STATE.lyricsSource === "netease" || (STATE.lyricsSource === "auto" && !!STATE.lyricsNeteaseAuto);
 const lyrQq = () => STATE.lyricsSource === "qq" || (STATE.lyricsSource === "auto" && !!STATE.lyricsNeteaseAuto);
 // the header's emblem (06 STYLE, lib/emblem.js): the Möbius ring, nested triangles or a waffle
-const EMBLEMS = [["ring", "RING"], ["delta", "DELTA"], ["waffle", "WAFFLE"], ["skywalker", "SKYWALKER"]];
+const EMBLEMS = [["ring", "RING"], ["delta", "DELTA"], ["waffle", "WAFFLE"], ["skywalker", "SKYWALKER"], ["endfield", "ENDFIELD"]];
 const pickEmblem = v => EMBLEMS.some(f => f[0] === v) ? v : "ring";
 // the Archive room's cases (06 STYLE › ARCHIVE › ROOM; room.js): cream polymer, jade glass, white or blackout, or the
 // RhinE Lab original's own case (with the camera and light of its own room)

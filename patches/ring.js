@@ -158,10 +158,187 @@ function angelina2D(gr, cx, cy, w, reveal) {
     return i => { const u = i / 720 * TAU, s = u / TAU * P, [x, y] = at(u); return [x, y, !(inGap(u) || u > umax || nearEnd(s))]; };
 }
 
+// PERLICA: the ORBIT RECORD star chart — the 2D ring for the PERLICA pack, ported from the 1000 × 700 design sketch:
+// a tilted star orbit (392 × 150, -14°) with 48 rim ticks, two faint sub-orbits and a chart crosshair (diagonals, a
+// vertical / horizontal reticle and a gold core), a travelling gap with a gold comet and a four-point star at its far
+// end (clockwise: u grows with t); inside it a concentric asteroid ring (310 × 84) of 190 specks with a third cut
+// away — the ring turns the other way (u falls with t), its gap and the bright lead star riding round with it.
+const PERLICA_BELT = (() => {
+    let s = 7;
+    const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+    const out = [];
+    for (let i = 0; i < 190; i++) {
+        const u = TAU * i / 190 + (rnd() * 2 - 1) * .010;
+        out.push({ u, da: (rnd() * 2 - 1) * 5, db: (rnd() * 2 - 1) * 5, r: 1.2 + rnd() * 1.8, a: .47 + rnd() * .36, gold: i % 26 === 7 });
+    }
+    return out;
+})();
+
+function perlica2D(gr, cx, cy, w, reveal) {
+    const t = Ring.t, k = w / 1000, TL = -14 * Math.PI / 180, ct = Math.cos(TL), st = Math.sin(TL);
+    const A = 392 * k, B = 150 * k, A2 = 310 * k, B2 = 84 * k;
+    const pt = (u, aa = A, bb = B) => { const x = aa * Math.cos(u), y = bb * Math.sin(u); return [cx + x * ct - y * st, cy + x * st + y * ct]; };
+    const line = (u0, u1, aa, bb, col, lw, n) => {
+        const pts = [];
+        for (let i = 0; i <= n; i++) { const q = pt(u0 + (u1 - u0) * i / n, aa, bb); pts.push(q[0], q[1]); }
+        if (pts.length >= 4) gr.DrawLines(col, lw, pts, RING_ROUND);
+    };
+    const star4 = (x, y, R, col, al) => {
+        const wd = Math.max(1, R * .26);
+        gr.DrawLine(x - R, y, x + R, y, wd, withAlpha(col, al));
+        gr.DrawLine(x, y - R, x, y + R, wd, withAlpha(col, al));
+        gr.FillEllipse(x - R * .28, y - R * .28, R * .56, R * .56, withAlpha(col, al));
+    };
+    const fg = C.fg, ac = C.accent;
+    // the faint sub-orbits and the 48 rim ticks
+    line(0, TAU, A - 26 * k, B - 26 * k, withAlpha(fg, .20), Math.max(1, 1.8 * k), 260);
+    for (let j = 0; j < 36; j++) line(j * TAU / 36, j * TAU / 36 + .063, A - 46 * k, B - 46 * k, withAlpha(fg, .16), Math.max(1, 1.8 * k), 8);
+    for (let j = 0; j < 48; j++) {
+        const u = j * TAU / 48, q0 = pt(u), q1 = pt(u, A + 10 * k, B + 10 * k);
+        gr.DrawLine(q0[0], q0[1], q1[0], q1[1], Math.max(1, 1.8 * k), withAlpha(fg, .22));
+    }
+    // centre: star-chart diagonals, the reticle and the gold core
+    for (const d of [-1, -.4, .4, 1]) {
+        const x0 = cx + d * 230 * k, y0 = cy - 120 * k;
+        gr.DrawLine(x0, y0, x0 + d * 40 * k, cy + 120 * k, Math.max(1, 1.8 * k), withAlpha(fg, .15));
+    }
+    gr.DrawLine(cx - 150 * k, cy, cx + 150 * k, cy, Math.max(1, 1.8 * k), withAlpha(fg, .22));
+    gr.DrawLine(cx, cy - 110 * k, cx, cy + 110 * k, Math.max(1, 1.8 * k), withAlpha(fg, .22));
+    gr.DrawEllipse(cx - 9 * k, cy - 9 * k, 18 * k, 18 * k, Math.max(1, 3 * k), withAlpha(fg, .70));
+    gr.FillEllipse(cx - 3 * k, cy - 3 * k, 6 * k, 6 * k, withAlpha(ac, .92));
+    // the orbit: a travelling gap and the gold comet at its rear (clockwise: u grows with t)
+    const gap = .42, gapU = (((.62 + .22 * t) % TAU) + TAU) % TAU;
+    if (reveal >= 1) {
+        const u0 = gapU + gap, u1 = gapU + TAU;
+        for (const [gw, ga] of [[14, .07], [9, .14], [6, .27]]) line(u0, u1, A, B, withAlpha(fg, ga), Math.max(1.5, gw * k), 420);
+        line(u0, u1, A, B, withAlpha(fg, .92), Math.max(1.6, 4 * k), 420);
+        for (let i = 0; i < 70; i++) {
+            const u = gapU - .85 + .85 * i / 70, q = pt(u), f = i / 69, r = (1.5 + 4.5 * f) * k;
+            gr.FillEllipse(q[0] - r, q[1] - r, 2 * r, 2 * r, withAlpha(ac, .05 + .47 * f * f));
+        }
+        const h = pt(gapU), rr = 6.5 * k;
+        for (const [m, al] of [[5.5, .10], [3.2, .16], [2.0, .31], [1, 1]]) gr.FillEllipse(h[0] - rr * m, h[1] - rr * m, 2 * rr * m, 2 * rr * m, withAlpha(ac, al));
+        gr.FillEllipse(h[0] - 2.2 * k, h[1] - 2.2 * k, 4.4 * k, 4.4 * k, withAlpha(0xFFFFF5E1, .95));
+        const e = pt(gapU + gap);
+        star4(e[0], e[1], 11 * k, fg, .92);
+    } else {
+        line(0, TAU * reveal, A, B, withAlpha(fg, .92), Math.max(1.6, 4 * k), 200);
+    }
+    // the asteroid ring: counter-clockwise (u falls with t); its gap (a third) and the lead star ride round with it
+    const bt = .22 * t, GA = 1.45, GB = 3.55;
+    for (const p of PERLICA_BELT) {
+        const u0 = ((p.u % TAU) + TAU) % TAU;
+        if (u0 >= GA && u0 < GB) continue;
+        const q = pt(p.u - bt, A2 + p.da * k, B2 + p.db * k), r = Math.max(1.15, p.r * k);
+        if (p.gold) {
+            gr.FillEllipse(q[0] - r, q[1] - r, 2 * r, 2 * r, withAlpha(ac, .92));
+            gr.DrawEllipse(q[0] - 4.5 * k, q[1] - 4.5 * k, 9 * k, 9 * k, Math.max(1, 1.8 * k), withAlpha(ac, .22));
+        } else gr.FillEllipse(q[0] - r, q[1] - r, 2 * r, 2 * r, withAlpha(fg, p.a));
+    }
+    const ld = pt(GB + .045 - bt, A2, B2);
+    for (const [rr, al] of [[9, .08], [6, .14], [3.6, .35]]) gr.FillEllipse(ld[0] - rr * k, ld[1] - rr * k, 2 * rr * k, 2 * rr * k, withAlpha(ac, al));
+    gr.FillEllipse(ld[0] - 3.4 * k, ld[1] - 3.4 * k, 6.8 * k, 6.8 * k, withAlpha(ac, .95));
+    star4(ld[0], ld[1], 8 * k, ac, .92);
+    // the pulses ride the orbit
+    return i => {
+        const u = i / 720 * TAU, q = pt(u);
+        return [q[0], q[1], reveal >= 1 && ((u - gapU) % TAU + TAU) % TAU >= gap];
+    };
+}
+
+
+// PERLICA 3D: the star orbit round the weapon — the outermost orbit of the 2D ring at its own -14° tilt, sized to
+// enclose the whole blade (a 740 × 283, about 10% over the minimum): 48 rim ticks, a travelling gap with a comet and
+// a four-point star. Effects: stardust scattered along the ring, eight twinkling four-point stars and a soft accent
+// halo. One continuous closed ellipse — no front/back split is needed now that the ring surrounds the weapon (the
+// old split left seams at the blade's two ends). The weapon frames bob ±18 px up and down; the orbit bobs with them;
+// the tick lengths ride a six-lobe wave and the ellipse breathes a hair.
+function perlicaOrbit3D(gr, cx, cy, w, t) {
+    const k = w / 1024, TL = -14 * Math.PI / 180, ct = Math.cos(TL), st = Math.sin(TL);
+    const pulse = 1 + .007 * Math.sin(t * .95);
+    const A = 740 * k * pulse, B = 283 * k * pulse;
+    // same 4 s period as the weapon, but trailing it by 0.5 rad (~29°) and smaller (10 px against its 18): it follows
+    // the weapon's rise and fall like a soft echo — no lock-step, and never swinging opposite to it
+    const bob = (10 * Math.sin(t * TAU / 4 - .5)) * k;
+    const pt = (u, mul = 1) => {
+        const x = A * Math.cos(u) * mul, y = B * Math.sin(u) * mul;
+        return [cx + x * ct - y * st, cy + bob + x * st + y * ct];
+    };
+    const fg = C.fg, ac = C.accent;
+    const gap = .42, gapU = (((.62 + .22 * t) % TAU) + TAU) % TAU;
+    const inGap = u => ((u - gapU) % TAU + TAU) % TAU < gap;
+    const arc = (mul, col, lw, n) => {
+        let pts = [];
+        for (let i = 0; i <= n; i++) {
+            const u = i / n * TAU;
+            if (!inGap(u)) { const q = pt(u, mul); pts.push(q[0], q[1]); }
+            else { if (pts.length >= 4) gr.DrawLines(col, lw, pts, RING_ROUND); pts = []; }
+        }
+        if (pts.length >= 4) gr.DrawLines(col, lw, pts, RING_ROUND);
+    };
+    const star4 = (x, y, R, col, al) => {
+        const wd = Math.max(1, R * .26);
+        gr.DrawLine(x - R, y, x + R, y, wd, withAlpha(col, al));
+        gr.DrawLine(x, y - R, x, y + R, wd, withAlpha(col, al));
+        gr.FillEllipse(x - R * .28, y - R * .28, R * .56, R * .56, withAlpha(col, al));
+    };
+
+    // a breathing accent halo + the fg glow passes, then the (thicker) core line
+    const halo = .05 + .035 * (.5 + .5 * Math.sin(t * 1.1));
+    arc(1, withAlpha(ac, halo), Math.max(2, 30 * k), 420);
+    for (const [gw, ga] of [[20, .10], [13, .20], [8, .34]]) arc(1, withAlpha(fg, ga), Math.max(1.5, gw * k), 420);
+    arc(1, withAlpha(fg, .95), Math.max(1.8, 4.8 * k), 420);
+    // 48 rim ticks — longer and brighter, length ebbing and flowing round the orbit (six-lobe wave)
+    for (let j = 0; j < 48; j++) {
+        const u = j * TAU / 48;
+        const lv = .5 + .5 * Math.sin(6 * u - t * 1.6);
+        const q0 = pt(u), q1 = pt(u, 1.018 + .060 * lv);
+        gr.DrawLine(q0[0], q0[1], q1[0], q1[1], Math.max(1, 2.2 * k), withAlpha(fg, .34));
+    }
+    // stardust: 80 dots scattered along the ring, twinkling (a fifth of them accent-coloured)
+    for (let j = 0; j < 80; j++) {
+        const u = j * 2.399963 + .35;
+        const rr = .95 + .06 * ((j * 37) % 11) / 10;
+        const q = pt(u, rr);
+        const tw = .5 + .5 * Math.sin(t * 1.4 + j * 1.7);
+        const r = (1.4 + 2.4 * (((j * 53) % 7) / 6)) * k;
+        gr.FillEllipse(q[0] - r, q[1] - r, 2 * r, 2 * r, withAlpha(j % 4 === 0 ? ac : fg, .16 + .58 * tw));
+    }
+    // ten twinkling four-point stars hanging off the ring (with a soft bloom behind each)
+    const SPK = [.18, .62, .95, 1.62, 2.38, 3.12, 3.86, 4.62, 5.35, 5.85];
+    for (let j = 0; j < SPK.length; j++) {
+        const q = pt(SPK[j], 1.02);
+        const tw = .5 + .5 * Math.sin(t * 1.7 + j * 1.9);
+        const R = (10 + 14 * tw) * k;
+        const col = j % 2 ? ac : fg;
+        gr.FillEllipse(q[0] - R * 2.0, q[1] - R * 2.0, R * 4.0, R * 4.0, withAlpha(col, .06 + .10 * tw));
+        star4(q[0], q[1], R, col, .42 + .50 * tw);
+    }
+    // the comet at the gap's rear: a bigger tail, head and the four-point star at the gap's far end
+    for (let i = 0; i < 90; i++) {
+        const u = gapU - .85 + .85 * i / 90;
+        const q = pt(u), f = i / 89, r = (2.2 + 7.0 * f) * k;
+        gr.FillEllipse(q[0] - r, q[1] - r, 2 * r, 2 * r, withAlpha(ac, .05 + .50 * f * f));
+    }
+    const h = pt(gapU), rr = 9.5 * k;
+    for (const [m, al] of [[5.5, .10], [3.2, .18], [2.0, .36], [1, 1]]) gr.FillEllipse(h[0] - rr * m, h[1] - rr * m, 2 * rr * m, 2 * rr * m, withAlpha(ac, al));
+    gr.FillEllipse(h[0] - 3.2 * k, h[1] - 3.2 * k, 6.4 * k, 6.4 * k, withAlpha(0xFFFFF5E1, .95));
+    const e = pt(gapU + gap);
+    star4(e[0], e[1], 16 * k, fg, .95);
+}
+
 function ringDraw(gr, cx, cy, w, reveal = 1) {
     if (Ring.mode === "3d") {
         const M = ringPackMeta();
-        if (M) { if (M.synth) ringSynth(gr, M, cx, cy, w); else ringTurntable(gr, M, cx, cy, w); return; }   // a pack's turntable (no pulses: it is a picture)
+        if (M) {
+            const per = STATE.pack && packPart("ring2d") === "perlica";
+            if (M.synth) ringSynth(gr, M, cx, cy, w);
+            else {
+                ringTurntable(gr, M, cx, cy, w);
+                if (per) perlicaOrbit3D(gr, cx, cy, w, Ring.t);   // the star orbit round the weapon (one closed ellipse, no seam)
+            }
+            return;   // a pack's turntable (no pulses: it is a picture)
+        }
         ringLoad(); ringPulses(gr, ring3D(gr, cx, cy, w), 1, false); return;
     }
     const breath = 1 + .006 * AUDIO.energy;
@@ -195,6 +372,11 @@ function ringDraw(gr, cx, cy, w, reveal = 1) {
     }
     if (STATE.pack && packPart("ring2d") === "angelina") {
         ringPulses(gr, angelina2D(gr, cx, cy, w, reveal), Math.max(1, w / dp(600)), true, 720);
+        gr.PopTransform();
+        return;
+    }
+    if (STATE.pack && packPart("ring2d") === "perlica") {
+        ringPulses(gr, perlica2D(gr, cx, cy, w, reveal), Math.max(1, w / dp(600)), true, 720);
         gr.PopTransform();
         return;
     }

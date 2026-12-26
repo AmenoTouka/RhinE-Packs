@@ -15,6 +15,7 @@
 | 角色 | 版本 | 需要的主题 | 下载 |
 |---|---|---|---|
 | **ANGELINA**（《明日方舟》安洁莉娜） | 0.1.3 | RhinE（Audio Archive） | Release 附件 `ANGELINA-RhinE-*.zip` |
+| **PERLICA**（《明日方舟：终末地》佩丽卡） | 0.1.0 | RhinE（Audio Archive） | Release 附件 `PERLICA-RhinE-*.zip` |
 
 后续还会加其它角色；每个角色一个 Release 附件，安装器和补丁共用。
 
@@ -50,7 +51,7 @@
 校验主题版本：
 
 ```text
-<profile>\themes\audio-archive\VERSION   能看到版本号即可（2.4.2 及以上）
+<profile>\themes\audio-archive\VERSION   应为 2.4.x（当前补丁基线 2.4.4）
 ```
 
 `<profile>` 的位置：
@@ -58,7 +59,7 @@
 - 安装版：`%APPDATA%\foobar2000-v2`
 - 便携版：`<foobar2000 安装目录>\profile`（旁边有 `portable_mode_enabled` 文件）
 
-> ℹ️ 补丁基于 **RhinE 2.4.4** 编写（2.4.2 / 2.4.3 / 2.4.4 均已实测，版本检查只看 `2.4` 这一层，`2.4.x` 一律放行）。
+> ℹ️ 补丁以 **RhinE 2.4.4** 为基线，安装器对 `2.4.x` 系列放行。上游若在更新的 `2.4.x` 中改过被补丁覆盖的 9 个文件，旧补丁可能盖住上游的新改动；重跑前先按维护指南核对上游差异。
 >
 > ⚠️ **每次更新主题后，都要重新运行一次安装器。** 主题更新会整份覆盖 `themes\audio-archive\js\`，
 > 我们改的 9 个补丁文件会被冲掉，界面效果（2D 环、SKYWALKER 徽标、播放列表装饰、壁纸自适应等）随之消失。
@@ -78,10 +79,10 @@
    - 列出识别到的角色包（名称 / 版本 / 大小 / 3D 环帧数）
 5. 勾选要装的角色包 → **安装所选**。
    - foobar2000 在运行时会先询问并关闭
-   - 7 个主题脚本会备份到 `<配置目录>\audio-archive-installer-backup\<时间戳>\`
+   - 9 个主题脚本会备份到 `<配置目录>\audio-archive-installer-backup\<时间戳>\`
 6. 打开 foobar2000：
    - **06 外观 → 06 预设 → 角色包** → 选角色
-   - 页头徽标：**06 外观 → EMBLEM → SKYWALKER**
+   - 页头徽标：套用角色预设后会自动设置（ANGELINA 是 `SKYWALKER`，PERLICA 是 `ENDFIELD`）
    - 3D 环：**04 可视化**页面，按 `R` 或 **06 外观 → 可视化环** 切到 **3D**
 
 ### 命令行（可选）
@@ -94,6 +95,7 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 ```
 
 `--install` 直接安装、不弹窗；执行前请自行关闭 foobar2000。
+`--selftest` 检查的是 `<profile>` 里实际安装的 9 个主题脚本，不是安装器自带的 `patches\`。
 
 ---
 
@@ -101,10 +103,10 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 
 不使用安装器时，按 `manifests/<角色>/install.json` 里的清单操作：
 
-1. **备份** 7 个目标文件（清单里 `backup` 段列出了路径与备份后缀）。
+1. **备份** 9 个目标文件：按清单 `backup` 段列出的路径与备份后缀保存副本。
 2. 把角色包解压出来的 `<角色>/` 整个目录复制到 `<配置目录>\audio-archive-packs\<角色>\`，
    确认其中有 `pack.json`。
-3. 用 `patches/` 里的 7 个文件覆盖清单 `patches` 段列出的路径。
+3. 用 `patches/` 里的 9 个文件覆盖清单 `copies` 段中 `type` 为 `file` 的目标路径。
 4. 重启 foobar2000，然后按上面的「06 外观 → 06 预设 → 角色包」套用。
 
 手动安装最容易漏第 3 步——漏了会出现 2D 环变旧样式、3D 环很小、页头没有徽标等半失效状态。
@@ -137,13 +139,13 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 
 | 文件 | 目标 | 作用 |
 |---|---|---|
-| `patches/ring.js` | `themes/audio-archive/js/lib/ring.js` | 角色专属 2D 环（支持代码绘制与图片两种形式）；3D 环读取 `scale`；去掉原版环交叉处的白带 |
+| `patches/ring.js` | `themes/audio-archive/js/lib/ring.js` | 角色专属 2D 环（ANGELINA 信封、PERLICA 星轨等）；3D 环读取 `scale` 与 PERLICA 外圈星轨；去掉原版环交叉处的白带 |
 | `patches/signal.js` | `themes/audio-archive/js/signal.js` | 3D 环尺寸上限乘以 `ring.json` 的 `scale`（默认 560 dp） |
 | `patches/fx.js` | `themes/audio-archive/js/fx.js` | 关闭开场橙色覆盖滤镜（`FILM_ACCENT` 门控） |
 | `patches/manager.js` | `themes/audio-archive/js/manager.js` | 播放列表左下角装饰（`deco`）；切换角色包时清理上一套 |
 | `patches/archive.js` | `themes/audio-archive/js/archive.js` | 去掉曲库面板图片左缘的标记竖线 |
-| `patches/lib/emblem.js` | `themes/audio-archive/js/lib/emblem.js` | 新增 `SKYWALKER` 矢量页头徽标（带翼展与浮动动画） |
-| `patches/lib/bus.js` | `themes/audio-archive/js/lib/bus.js` | 把 `SKYWALKER` 注册进 EMBLEM 选项（基线为 2.4.4，保留上游 QQ 歌词源） |
+| `patches/emblem.js` | `themes/audio-archive/js/lib/emblem.js` | 新增 `SKYWALKER`、`ENDFIELD` 矢量页头徽标 |
+| `patches/bus.js` | `themes/audio-archive/js/lib/bus.js` | 注册 `SKYWALKER`、`ENDFIELD`（基线为 2.4.4，保留上游 QQ 歌词源） |
 | `patches/style.js` | `themes/audio-archive/js/style.js` | 06 外观 → 壁纸编辑器：目标 / 适应 / 缩放 / 水平 / 垂直 / 重置本页 |
 | `patches/wallpaper.js` | `themes/audio-archive/js/lib/wallpaper.js` | 壁纸自适应绘制：铺满或完整、按页面独立缩放与位移、焦点锚定 |
 
@@ -156,7 +158,7 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 | 场景 | 做法 |
 |---|---|
 | **更新主题（重要）** | 主题升级会**整份覆盖** `themes\audio-archive\js\`，9 个补丁全部被冲掉（徽标/2D 环/装饰/壁纸自适应都会消失）→ **必须重新运行一次安装器**，勾选角色包点「安装所选」。角色包素材、3D 环帧、个人设置都不受影响 |
-| 回滚补丁 | 安装器里点「**还原最近备份**」，恢复最近一次的 9 个脚本与设置 |
+| 回滚补丁 | 安装器里点「**还原最近备份**」，从最近一次包含主题脚本的安装备份恢复 9 个脚本与设置（卸载备份不参与） |
 | 删除角色包 | 安装器下半部分勾选 →「删除所选」（移到备份目录，不是永久删除） |
 | 补丁改坏了 | 备份目录：`<配置目录>\audio-archive-installer-backup\<时间戳>\` |
 
@@ -168,7 +170,7 @@ RhinE-Pack-Installer.exe --uninstall <profile> <id1,id2> <out.txt>
 README.md                     本文件
 LICENSE                       代码部分（MIT）
 NOTICE.md                     上游版权 + 素材使用条款
-patches/                      7 个主题补丁（所有角色共用）
+patches/                      9 个主题补丁（所有角色共用）
 manifests/<角色>/              install.json（安装清单）+ pack.json（角色包元数据）
 installer/src/Installer.cs    安装器源码（C# WinForms，单文件）
 installer/build.ps1           编译脚本

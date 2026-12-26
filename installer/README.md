@@ -9,7 +9,7 @@ cd installer
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-产物：`installer/dist/RhinE-Pack-Installer.exe`（约 30 KB）。
+产物：`installer/dist/RhinE-Pack-Installer.exe`（约 34 KB）。
 
 ## 手动编译
 
@@ -47,6 +47,8 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 ```text
 RhinE-Pack-Installer.exe --selftest <profile> out.txt
 ```
+
+自检读取 `<profile>\themes\audio-archive\js\` 中实际安装的 9 个脚本并检查 marker；安装器自带的 `patches\` 只用于安装，不参与自检结论。
 
 或带参数跑一次自检（需要 1 个参数 = foobar2000 配置目录）：
 

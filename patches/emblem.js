@@ -52,7 +52,40 @@ function drawEmblem(gr, t, x, y, w, h, sc, colour, reveal = 1) {
     if (STATE.emblem === "delta") drawDelta(gr, t, x, y, w, h, sc, colour, reveal);
     else if (STATE.emblem === "waffle") drawWaffle(gr, t, x, y, w, h, sc, colour, reveal);
     else if (STATE.emblem === "skywalker") drawSkywalker(gr, t, x, y, w, h, sc, colour, reveal);
+    else if (STATE.emblem === "endfield") drawEndfield(gr, t, x, y, w, h, sc, colour, reveal);
     else drawMobius(gr, t, x, y, w, h, sc, colour, reveal);
+}
+
+
+
+// ENDFIELD: the ENDFIELD wordmark, from the user's 50_复制.svg (the six letters alone; viewBox 690.1 × 609.6 but the
+// ink is tight to 635.29 × 103.9 → aspect 6.114; 6 shapes, 115 points after flattening and simplifying). Normalised
+// 0..1 per shape, the D counters kept as a second ring in the same array and filled with the winding rule. Drawn in
+// the plate's own colour; a slow breath and float keep it alive while the music plays.
+const ENDFIELD_ASPECT = 635.29 / 103.9;
+const ENDFIELD = [
+    [0.178,0.4697,0.178,0.9971,0.133,0.9971,0.133,0.0,0.179,0.0,0.2408,0.5197,0.2416,0.0,0.3221,0.0005,0.3461,0.0254,0.3598,0.0602,0.3699,0.0993,0.3816,0.1627,0.3896,0.2226,0.3956,0.2879,0.4006,0.3768,0.4027,0.4533,0.403,0.5511,0.3988,0.6724,0.3888,0.7897,0.3766,0.8735,0.3588,0.9437,0.3409,0.9817,0.3241,0.9975,0.2407,1.0,0.1788,0.4678,0.2884,0.743,0.3161,0.7418,0.3285,0.7311,0.3424,0.6946,0.3503,0.6472,0.356,0.5653,0.3566,0.4491,0.3511,0.3651,0.3424,0.309,0.3346,0.2805,0.323,0.2605,0.2884,0.2589,0.2884,0.743],
+    [0.7296,0.9981,0.7296,0.001,0.7746,0.001,0.7746,0.7411,0.8396,0.7411,0.8396,0.0,0.9189,0.0005,0.9433,0.0267,0.9602,0.0728,0.9729,0.1292,0.9839,0.2008,0.9931,0.2962,0.9978,0.3832,1.0,0.4949,0.999,0.5865,0.9944,0.6927,0.9872,0.7774,0.9776,0.8498,0.9662,0.9076,0.953,0.9513,0.9354,0.9856,0.9185,0.9986,0.7296,1.0,0.8854,0.7449,0.9093,0.7439,0.9259,0.7319,0.9373,0.7042,0.9461,0.6585,0.9528,0.5727,0.9537,0.4664,0.9494,0.3804,0.94,0.3146,0.9294,0.2776,0.9211,0.2631,0.8854,0.2608,0.8854,0.7449],
+    [0.0455,0.256,0.0453,0.3811,0.1009,0.3811,0.1009,0.6131,0.0456,0.6131,0.0456,0.7421,0.1236,0.7421,0.1236,0.9981,0.0,0.9981,0.0,0.001,0.122,0.001,0.122,0.256,0.0486,0.256],
+    [0.5966,0.9971,0.5966,0.0,0.7187,0.0,0.7187,0.2551,0.6422,0.2551,0.6422,0.3811,0.6973,0.3811,0.6973,0.6131,0.6422,0.6131,0.6422,0.743,0.7201,0.743,0.7201,0.9971,0.5966,0.9971],
+    [0.5317,0.256,0.4576,0.256,0.4576,0.4023,0.5146,0.4023,0.5146,0.6603,0.4573,0.6603,0.4573,0.9981,0.4121,0.9981,0.4121,0.001,0.5317,0.001,0.5317,0.256],
+    [0.5399,0.001,0.5849,0.001,0.5849,0.9984,0.5399,0.9984],
+];
+
+function drawEndfield(gr, t, x, y, w, h, sc, colour, reveal = 1) {
+    const a = clamp(reveal, 0, 1);
+    if (a <= .01) return;
+    const iw = Math.min(w * .92, h * ENDFIELD_ASPECT), ih = iw / ENDFIELD_ASPECT;
+    const x0 = x + (w - iw) / 2, y0 = y + (h - ih) / 2;
+    const col = withAlpha(colour, a), pulse = 1 + .012 * Math.sin(t * 1.7), bob = Math.sin(t * 1.35) * Math.max(1, ih * .06);
+    for (const sh of ENDFIELD) {
+        const out = new Array(sh.length);
+        for (let i = 0; i < sh.length; i += 2) {
+            out[i] = x0 + iw / 2 + (sh[i] - .5) * iw * pulse;
+            out[i + 1] = y0 + ih / 2 + (sh[i + 1] - .5) * ih * pulse + bob;
+        }
+        gr.FillPolygon(col, 1, out);
+    }
 }
 
 // WAFFLE: a round waffle seen face on — a scalloped rim of 12 bumps, a crust ring inside it and 4 × 4 square pockets

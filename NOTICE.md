@@ -8,7 +8,7 @@
 
 `patches/`、`installer/`、`manifests/` 里的**代码与文本**采用 MIT 协议，见 [LICENSE](LICENSE)。
 
-其中 `patches/` 的 7 个脚本是 [RhinE（Audio Archive）](https://github.com/ericzhang12111-cell/RhinE) 主题源码的**修改版**。上游主题同样是 MIT 协议，原始版权声明如下：
+其中 `patches/` 的 9 个脚本是 [RhinE（Audio Archive）](https://github.com/ericzhang12111-cell/RhinE) 主题源码的**修改版**。上游主题同样是 MIT 协议，原始版权声明如下：
 
 ```text
 MIT License

@@ -154,8 +154,8 @@
   "restart": "close foobar2000 gracefully, then start it again",
   "rollback": "restore each .bak-angelina over its target",
   "notes": [
-    "patches are written for RhinE 2.4.2; do not mix with the 2.4.1 patches",
-    "theme updates overwrite the seven patched files; reapply patches after updating",
+    "patches are written for RhinE 2.4.4; do not mix with older patch sets",
+    "theme updates overwrite the nine patched files; reapply patches after updating",
     "the 3D ring needs ring.json scale plus the two scale-aware patches (ring.js, signal.js)",
     "default preset mode is light"
   ]

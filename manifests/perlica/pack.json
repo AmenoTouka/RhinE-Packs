@@ -1,0 +1,86 @@
+{
+  "name": "PERLICA",
+  "version": "0.1.0",
+  "about": {
+    "en": "Arknights: Endfield fan look for Perlica: white hair, blue eyes and an ORBIT RECORD star chart",
+    "zh": "《明日方舟：终末地》佩丽卡同人外观：白发蓝眼，星轨环 ORBIT RECORD"
+  },
+  "credits": {
+    "en": "Arknights: Endfield · Perlica (fan-made, non-commercial). Art from the user-provided fan illustrations; all rights belong to the original artists and Hypergryph.",
+    "zh": "素材来源：《明日方舟：终末地》· 佩丽卡（非商业同人作品）。插画来自用户提供的同人图，版权归原画师与鹰角网络所有。",
+    "links": [
+      [
+        {
+          "en": "Arknights: Endfield",
+          "zh": "明日方舟：终末地 官网"
+        },
+        "https://endfield.hypergryph.com/"
+      ],
+      [
+        {
+          "en": "Hypergryph",
+          "zh": "鹰角网络"
+        },
+        "https://www.hypergryph.com/"
+      ]
+    ]
+  },
+  "preview": "wallpapers/preview.jpg",
+  "preset": {
+    "skin": "tide",
+    "floor": "deck",
+    "halftone": "bottom",
+    "halftoneLevel": "low",
+    "emblem": "endfield",
+    "roomMat": "white",
+    "tagColours": "case",
+    "tagShape": "tab",
+    "font": "geist",
+    "wallpaper": {
+      "path": "pack:perlica/wallpapers/archive.jpg",
+      "views": [
+        "archive",
+        "playlists",
+        "lyrics",
+        "signal"
+      ],
+      "look": "clear",
+      "veil": "low",
+      "card": false,
+      "byView": {
+        "playlists": "pack:perlica/wallpapers/playlists.jpg",
+        "lyrics": "pack:perlica/wallpapers/lyrics.jpg",
+        "signal": "pack:perlica/wallpapers/signal.jpg"
+      },
+      "adj": {
+        "lyrics": {
+          "zoom": 1.25,
+          "panX": -0.063,
+          "panY": 0.025,
+          "focus": [
+            0.45,
+            0.215
+          ]
+        }
+      }
+    },
+    "scheme": "front",
+    "mode": "light",
+    "tag": "plastic",
+    "tagOpacity": 50,
+    "tagBody": "solid"
+  },
+  "panels": {
+    "archive": "panels/archive.jpg",
+    "online": "panels/online.jpg",
+    "veil": 0.25,
+    "anchor": "top"
+  },
+  "intro": "intro",
+  "ring2d": "perlica",
+  "ring": {
+    "dir": "ring",
+    "fps": 24,
+    "fixed": true
+  }
+}

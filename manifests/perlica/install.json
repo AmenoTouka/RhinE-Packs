@@ -1,0 +1,161 @@
+{
+  "package": "PERLICA for RhinE",
+  "version": "2026-12-26",
+  "theme": "RhinE (Audio Archive)",
+  "themeVersion": "2.4.4",
+  "profile": {
+    "installer": "%APPDATA%\\foobar2000-v2",
+    "portable": "<foobar2000>\\profile",
+    "portableMarker": "<foobar2000>\\portable_mode_enabled"
+  },
+  "backup": [
+    {
+      "target": "themes/audio-archive/js/lib/ring.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/fx.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/manager.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/archive.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/lib/emblem.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/lib/bus.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/signal.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/style.js",
+      "suffix": ".bak-perlica"
+    },
+    {
+      "target": "themes/audio-archive/js/lib/wallpaper.js",
+      "suffix": ".bak-perlica"
+    }
+  ],
+  "copies": [
+    {
+      "from": "perlica",
+      "to": "audio-archive-packs/perlica",
+      "type": "directory"
+    },
+    {
+      "from": "patches/ring.js",
+      "to": "themes/audio-archive/js/lib/ring.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/fx.js",
+      "to": "themes/audio-archive/js/fx.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/manager.js",
+      "to": "themes/audio-archive/js/manager.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/archive.js",
+      "to": "themes/audio-archive/js/archive.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/emblem.js",
+      "to": "themes/audio-archive/js/lib/emblem.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/bus.js",
+      "to": "themes/audio-archive/js/lib/bus.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/signal.js",
+      "to": "themes/audio-archive/js/signal.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/style.js",
+      "to": "themes/audio-archive/js/style.js",
+      "type": "file"
+    },
+    {
+      "from": "patches/wallpaper.js",
+      "to": "themes/audio-archive/js/lib/wallpaper.js",
+      "type": "file"
+    }
+  ],
+  "verify": [
+    {
+      "file": "audio-archive-packs/perlica/pack.json",
+      "contains": "\"emblem\": \"endfield\""
+    },
+    {
+      "file": "audio-archive-packs/perlica/pack.json",
+      "contains": "\"ring2d\": \"perlica\""
+    },
+    {
+      "file": "audio-archive-packs/perlica/pack.json",
+      "contains": "\"dir\": \"ring\""
+    },
+    {
+      "file": "audio-archive-packs/perlica/pack.json",
+      "contains": "\"skin\": \"tide\""
+    },
+    {
+      "file": "audio-archive-packs/perlica/pack.json",
+      "contains": "\"roomMat\": \"white\""
+    },
+    {
+      "file": "audio-archive-packs/perlica/ring/ring.json",
+      "contains": "\"frames\":96"
+    },
+    {
+      "file": "audio-archive-packs/perlica/intro/intro.json",
+      "contains": "\"frames\":397"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/ring.js",
+      "contains": "function perlica2D"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/ring.js",
+      "contains": "function perlicaOrbit3D"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/emblem.js",
+      "contains": "ENDFIELD"
+    },
+    {
+      "file": "themes/audio-archive/js/lib/bus.js",
+      "contains": "[\"endfield\", \"ENDFIELD\"]"
+    },
+    {
+      "file": "themes/audio-archive/js/signal.js",
+      "contains": "dp(560) * clamp(sh.scale || 1"
+    }
+  ],
+  "apply": "06 外观 > 06 预设 > 角色包 > PERLICA；3D 环在 04 可视化 页面按 R 切换",
+  "restart": "close foobar2000 gracefully, then start it again",
+  "rollback": "restore each .bak-perlica over its target",
+  "notes": [
+    "patches are written for RhinE 2.4.4; do not mix with older patch sets",
+    "theme updates overwrite the nine patched files; reapply patches after updating",
+    "the 3D ring needs ring.json scale plus the two scale-aware patches (ring.js, signal.js)",
+    "default preset mode is light; 04 uses the 3D ring by default, the 2D orbit ring is one click away",
+    "wallpaper look must be CLEAR: FROST blurs the whole picture and would hide the crisp star orbit"
+  ]
+}

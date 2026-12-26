@@ -34,6 +34,11 @@ static class Core
     public static string PacksDir { get { return Path.Combine(BaseDir, "packs"); } }
     public static string PatchesDir { get { return Path.Combine(BaseDir, "patches"); } }
 
+    static bool IsSafePackId(string id)
+    {
+        return !string.IsNullOrEmpty(id) && Regex.IsMatch(id, @"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$");
+    }
+
     public static void EnsurePacksDir()
     {
         try
@@ -89,7 +94,7 @@ static class Core
     /// 2.5.x、3.x、2.3.x 不算。
     ///
     /// 为什么按「系列」而不是具体版本号：上游后续以小补丁和角色包为主，
-    /// 很少改动本安装器覆盖的 7 个脚本，逐个版本号硬编码只会制造无意义的警告。
+    /// 很少改动本安装器覆盖的 9 个脚本，逐个版本号硬编码只会制造无意义的警告。
     /// </summary>
     public static bool InVersionSeries(string version, int major, int minor)
     {
@@ -110,8 +115,8 @@ static class Core
             return "missing";
         }
         var ver = ThemeVersion(profile);
-        // 只看前两位：2.4.x 系列一律放行（2.4.2 / 2.4.3 已逐文件比对验证，
-        // 两者覆盖的 7 个脚本完全相同）。
+        // 只看前两位：2.4.x 系列一律放行。当前补丁基线是 2.4.4；上游更新后
+        // 仍需人工核对被覆盖的 9 个脚本，避免把上游新改动盖回旧版。
         if (!InVersionSeries(ver, 2, 4))
         {
             message = "主题版本是 " + (string.IsNullOrEmpty(ver) ? "未知" : ver) + "，本安装器的补丁按 RhinE 2.4 系列编写。仍可继续，但界面异常时请还原备份。";
@@ -168,10 +173,12 @@ static class Core
         // 1. unpacked pack folders
         foreach (var dir in Directory.GetDirectories(PacksDir))
         {
+            var id = Path.GetFileName(dir);
+            if (!IsSafePackId(id)) continue;
             var pj = Path.Combine(dir, "pack.json");
             if (!File.Exists(pj)) continue;
             var info = new PackInfo();
-            info.Id = Path.GetFileName(dir);
+            info.Id = id;
             info.Dir = dir;
             try
             {
@@ -198,9 +205,12 @@ static class Core
                 using (var za = ZipFile.OpenRead(zip))
                 {
                     var pe = za.Entries.FirstOrDefault(e =>
-                        e.FullName.EndsWith("/pack.json", StringComparison.OrdinalIgnoreCase) &&
-                        e.FullName.Split('/').Length >= 2 &&
-                        !e.FullName.StartsWith("__MACOSX", StringComparison.OrdinalIgnoreCase));
+                    {
+                        var parts = e.FullName.Split('/');
+                        return parts.Length == 2 &&
+                               parts[1].Equals("pack.json", StringComparison.OrdinalIgnoreCase) &&
+                               IsSafePackId(parts[0]);
+                    });
                     if (pe == null) continue;
                     var id = pe.FullName.Split('/')[0];
                     if (!seen.Add(id)) continue;   // an unpacked folder of the same id wins
@@ -244,6 +254,7 @@ static class Core
             if (!File.Exists(pj)) continue;
             var info = new PackInfo();
             info.Id = Path.GetFileName(dir);
+            if (!IsSafePackId(info.Id)) continue;
             info.Dir = dir;
             try
             {
@@ -287,7 +298,9 @@ static class Core
 
     public static void ExtractZipPack(string zipPath, string id, string dst)
     {
+        if (!IsSafePackId(id)) throw new Exception("角色包 id 非法: " + id);
         Directory.CreateDirectory(dst);
+        var dstRoot = Path.GetFullPath(dst).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
         using (var za = ZipFile.OpenRead(zipPath))
         {
             var prefix = id + "/";
@@ -296,7 +309,9 @@ static class Core
                 if (!e.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                 if (e.FullName.EndsWith("/")) continue;
                 var rel = e.FullName.Substring(prefix.Length).Replace('/', Path.DirectorySeparatorChar);
-                var target = Path.Combine(dst, rel);
+                var target = Path.GetFullPath(Path.Combine(dst, rel));
+                if (!target.StartsWith(dstRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("角色包 zip 含越界路径: " + e.FullName);
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 e.ExtractToFile(target, true);
             }
@@ -331,7 +346,7 @@ static class Core
     {
         restartExe = null;
         var log = new StringBuilder();
-        log.AppendLine("== Rhino 角色包安装 ==");
+        log.AppendLine("== RhinE 角色包安装 ==");
         log.AppendLine("配置目录: " + profile);
         log.AppendLine("主题版本: " + ThemeVersion(profile));
         log.AppendLine("时间: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
@@ -341,6 +356,7 @@ static class Core
         if (packs == null || packs.Count == 0) throw new Exception("没有选择角色包。");
         foreach (var p in packs)
         {
+            if (!IsSafePackId(p.Id)) throw new Exception("角色包 id 非法: " + p.Id);
             if (!p.IsZip && string.IsNullOrEmpty(p.Dir)) throw new Exception("角色包 " + p.Id + " 没有可用来源。");
             if (p.IsZip && !File.Exists(p.ZipPath)) throw new Exception("角色包 zip 已不在: " + p.ZipPath);
         }
@@ -415,7 +431,7 @@ static class Core
                 throw new Exception("校验失败: " + kv.Key + " 不含标记 " + kv.Value);
         }
         log.AppendLine();
-        log.AppendLine("补丁校验通过 (7/7)");
+        log.AppendLine("补丁校验通过 (" + Markers.Count + "/" + Markers.Count + ")");
         foreach (var pack in packs)
         {
             var dest = Path.Combine(destRoot, pack.Id);
@@ -506,13 +522,17 @@ static class Core
     {
         var root = Path.Combine(profile, "audio-archive-installer-backup");
         if (!Directory.Exists(root)) return null;
-        return Directory.GetDirectories(root).OrderByDescending(d => d).FirstOrDefault();
+        // 卸载备份（*-uninstall）里只有 packs、没有 js，不能拿来还原主题脚本。
+        return Directory.GetDirectories(root)
+            .Where(d => Directory.Exists(Path.Combine(d, "js")))
+            .OrderByDescending(d => Path.GetFileName(d), StringComparer.Ordinal)
+            .FirstOrDefault();
     }
 
     public static string RestoreLatest(string profile)
     {
         var backup = LatestBackup(profile);
-        if (backup == null) throw new Exception("没有找到安装备份。");
+        if (backup == null) throw new Exception("没有找到包含主题脚本的安装备份（卸载备份不参与还原）。");
         var log = new StringBuilder();
         log.AppendLine("从备份还原: " + backup);
         var jsBackup = Path.Combine(backup, "js");
@@ -592,7 +612,7 @@ public class MainForm : Form
         Controls.Add(statusLabel);
 
         var packLabel = new Label();
-        packLabel.Text = "选择要安装的角色包（安装器会同时安装 7 个主题补丁）";
+        packLabel.Text = "选择要安装的角色包（安装器会同时安装 " + Core.PatchFiles.Length + " 个主题补丁）";
         packLabel.AutoSize = true; packLabel.Location = new Point(24, 188);
         Controls.Add(packLabel);
 
@@ -851,7 +871,7 @@ public class MainForm : Form
         var profile = profileBox.Text.Trim();
         try
         {
-            if (MessageBox.Show(this, "将用最近一次安装备份还原 7 个主题 js 和设置，继续？", "还原", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (MessageBox.Show(this, "将用最近一次安装备份还原 " + Core.PatchFiles.Length + " 个主题 js 和设置，继续？", "还原", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (Core.FoobarRunning())
             {
                 var r = MessageBox.Show(this, "还原前需要关闭 foobar2000，是否现在关闭？", "关闭播放器", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
@@ -912,7 +932,8 @@ static class Program
                     sb.AppendLine("pack=" + p.Id + "|" + p.Name + "|" + p.Version + "|frames=" + p.RingFrames + "|mb=" + (p.SizeBytes / 1048576.0).ToString("0.0") + "|zip=" + p.IsZip);
                 foreach (var kv in Core.Markers)
                 {
-                    var f = Path.Combine(Core.PatchesDir, Path.GetFileName(kv.Key));
+                    // 检查 profile 里实际生效的主题脚本，而不是安装器自带的 patches\\。
+                    var f = Path.Combine(profile, Core.JsRel, kv.Key);
                     sb.AppendLine("patch=" + Path.GetFileName(kv.Key) + "|exists=" + File.Exists(f) + "|marker=" + (File.Exists(f) && File.ReadAllText(f).Contains(kv.Value)));
                 }
                 File.WriteAllText(args[2], sb.ToString(), new UTF8Encoding(true));
