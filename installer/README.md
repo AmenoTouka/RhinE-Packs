@@ -9,7 +9,7 @@ cd installer
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-产物：`installer/dist/RhinE-Pack-Installer.exe`（约 34 KB）。
+产物：`installer/dist/RhinE-Pack-Installer.exe`（约 37.5 KB）。
 
 ## 手动编译
 
@@ -60,3 +60,4 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Verify "$env:APPDATA\foobar2
 
 - 源码为**单文件**，便于审查；没有混淆、没有外部依赖。
 - 发布时请把 `patches\` 和空 `packs\` 目录与 exe 放在一起，否则安装器无法工作（详见根目录 README）。
+- 窗口高度缩小时出现竖向滚动条，支持鼠标滚轮上下滚动查看底部按钮与日志；指针在可滚动的日志/列表上时优先滚它们。

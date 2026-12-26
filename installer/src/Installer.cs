@@ -554,6 +554,24 @@ static class Core
     }
 }
 
+sealed class WheelScrollFilter : IMessageFilter
+{
+    readonly MainForm form;
+
+    public WheelScrollFilter(MainForm form) { this.form = form; }
+
+    public bool PreFilterMessage(ref Message m)
+    {
+        if (m.Msg != 0x020A) return false;                  // WM_MOUSEWHEEL
+        var source = Control.FromHandle(m.HWnd);
+        if (source == null || source.FindForm() != form) return false;
+        long lp = m.LParam.ToInt64();
+        var screenPoint = new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF));
+        int delta = (short)((m.WParam.ToInt64() >> 16) & 0xFFFF);
+        return form.ScrollByWheel(screenPoint, delta, source);
+    }
+}
+
 public class MainForm : Form
 {
     TextBox profileBox;
@@ -565,11 +583,14 @@ public class MainForm : Form
     Button installBtn, restoreBtn, openBtn, exitBtn, detectBtn, browseBtn, deleteBtn, installedRefreshBtn;
     FileSystemWatcher watcher;
     Timer refreshTimer;
+    Panel scrollPanel;
+    WheelScrollFilter wheelFilter;
 
     public MainForm()
     {
         Text = "RhinE 角色包安装器";
-        Width = 820; Height = 840;
+        // 留够放竖向滚动条和底部边距的空间；窗口再缩小时由 scrollPanel 自动滚动。
+        ClientSize = new Size(820, 820);
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Microsoft YaHei UI", 9F);
         BackColor = Color.FromArgb(246, 247, 250);
@@ -683,6 +704,24 @@ public class MainForm : Form
         logBox.DragDrop += Form_DragDrop;
         Controls.Add(logBox);
 
+        // 所有控件放进 AutoScroll 面板：窗口变矮时出现滚动条，底部按钮和日志仍可到达。
+        scrollPanel = new Panel();
+        scrollPanel.Dock = DockStyle.Fill;
+        scrollPanel.AutoScroll = true;
+        scrollPanel.AutoScrollMinSize = new Size(0, 812);
+        scrollPanel.BackColor = BackColor;
+        scrollPanel.AllowDrop = true;
+        scrollPanel.DragEnter += Form_DragEnter;
+        scrollPanel.DragDrop += Form_DragDrop;
+        var content = new List<Control>();
+        foreach (Control c in Controls) content.Add(c);
+        Controls.Clear();
+        scrollPanel.Controls.AddRange(content.ToArray());
+        Controls.Add(scrollPanel);
+
+        wheelFilter = new WheelScrollFilter(this);
+        Application.AddMessageFilter(wheelFilter);
+
         DragEnter += Form_DragEnter;
         DragDrop += Form_DragDrop;
 
@@ -694,6 +733,45 @@ public class MainForm : Form
             StartWatcher();
         };
         FormClosing += delegate { if (watcher != null) watcher.EnableRaisingEvents = false; };
+        FormClosed += delegate { Application.RemoveMessageFilter(wheelFilter); };
+    }
+
+    // 鼠标滚轮按指针位置处理：内层可滚动控件（日志/列表）自己持有焦点且还能滚时，交给它；
+    // 否则滚动整个安装器页面，所以窗口变矮后指针在空白处、按钮或列表上都能上下滚。
+    internal bool ScrollByWheel(Point screenPoint, int delta, Control source)
+    {
+        if (scrollPanel == null || delta == 0 || !scrollPanel.VerticalScroll.Visible) return false;
+        if (source == logBox && logBox.RectangleToScreen(logBox.ClientRectangle).Contains(screenPoint) && CanScrollLog(delta)) return false;
+        if (source == packList && packList.RectangleToScreen(packList.ClientRectangle).Contains(screenPoint) && CanScrollList(packList, delta)) return false;
+        if (source == installedList && installedList.RectangleToScreen(installedList.ClientRectangle).Contains(screenPoint) && CanScrollList(installedList, delta)) return false;
+
+        int notches = delta / 120;
+        if (notches == 0) return false;
+        int lines = SystemInformation.MouseWheelScrollLines;
+        int step = lines > 0 ? Math.Max(32, lines * 32) : Math.Max(96, scrollPanel.ClientSize.Height - 48);
+        int current = -scrollPanel.AutoScrollPosition.Y;
+        int max = Math.Max(0, scrollPanel.DisplayRectangle.Height - scrollPanel.ClientSize.Height);
+        int next = Math.Max(0, Math.Min(max, current - notches * step));
+        if (next == current) return false;
+        scrollPanel.AutoScrollPosition = new Point(0, next);
+        return true;
+    }
+
+    bool CanScrollList(ListBox list, int delta)
+    {
+        if (list.Items.Count == 0 || !list.IsHandleCreated) return false;
+        int visible = Math.Max(1, list.ClientSize.Height / Math.Max(1, list.ItemHeight));
+        int top = list.TopIndex;
+        return delta < 0 ? top + visible < list.Items.Count : top > 0;
+    }
+
+    bool CanScrollLog(int delta)
+    {
+        if (!logBox.IsHandleCreated) return false;
+        int first = logBox.GetLineFromCharIndex(logBox.GetCharIndexFromPosition(new Point(1, 1)));
+        int total = logBox.GetLineFromCharIndex(logBox.TextLength) + 1;
+        int visible = Math.Max(1, logBox.ClientSize.Height / Math.Max(1, logBox.Font.Height));
+        return delta < 0 ? first + visible < total : first > 0;
     }
 
     void Form_DragEnter(object sender, DragEventArgs e)
